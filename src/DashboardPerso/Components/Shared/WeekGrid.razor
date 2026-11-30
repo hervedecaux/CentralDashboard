@@ -24,8 +24,12 @@
                 <div class="wg-allday @(day == HighlightDay ? "today" : "")">
                     @foreach (var a in AllDay.Where(a => a.DayIndex == day))
                     {
-                        <button type="button" class="wg-chip" style="--c:@a.Color" title="@a.Label" @key="a.Id"
-                                @onclick="() => OnSelect.InvokeAsync(a.Id)">@a.Label</button>
+                        var task = TaskOf?.Invoke(a.Id);
+                        <button type="button" class="wg-chip" style="--c:@a.Color" title="@(task is null ? a.Label : null)" @key="a.Id"
+                                data-tip="@(task is not null)" @onclick="() => OnSelect.InvokeAsync(a.Id)">
+                            @a.Label
+                            @if (task is not null) { <TaskDetails Task="task" Activity="@TaskActivity?.Invoke(task)" /> }
+                        </button>
                     }
                 </div>
             }
@@ -46,9 +50,10 @@
                 @foreach (var p in Layout(day))
                 {
                     var item = p.Item;
-                    <div class="wg-item @(item.Done ? "done" : "") @(item.External ? "external" : "")" @key="item.Id"
+                    var task = TaskOf?.Invoke(item.Id);
+                    <div class="wg-item @(item.Done ? "done" : "") @(item.External ? "external" : "")" @key="item.Id" data-tip="@(task is not null)"
                          style="top:@Px(Minutes(item.Start)); height:@Px(Math.Max(Minutes(item.End) - Minutes(item.Start), 20)); left:calc(@(p.Left)% + 2px); width:calc(@(p.Width)% - 4px); --c:@item.Color"
-                         title="@($"{item.Start:HH\\:mm}–{item.End:HH\\:mm} · {item.Label}{(item.Sub is null ? "" : " · " + item.Sub)}")"
+                         title="@(task is not null ? null : $"{item.Start:HH\\:mm}–{item.End:HH\\:mm} · {item.Label}{(item.Sub is null ? "" : " · " + item.Sub)}")"
                          @onclick="() => OnSelect.InvokeAsync(item.Id)" @onclick:stopPropagation>
                         <div class="wg-item-head">
                             @if (OnToggle.HasDelegate && !item.External)
@@ -61,6 +66,7 @@
                         </div>
                         <span class="wg-time">@item.Start.ToString("HH:mm")–@item.End.ToString("HH:mm")</span>
                         @if (item.Sub is not null) { <span class="wg-sub">@item.Sub</span> }
+                        @if (task is not null) { <TaskDetails Task="task" Activity="@TaskActivity?.Invoke(task)" /> }
                     </div>
                 }
             </div>
@@ -88,6 +94,12 @@
 
     /// <summary>Colonne à mettre en évidence (aujourd'hui), ou -1.</summary>
     [Parameter] public int HighlightDay { get; set; } = -1;
+
+    /// <summary>Tâche représentée par un élément (par son Id), dont les détails s'affichent au survol.</summary>
+    [Parameter] public Func<int, TaskItem?>? TaskOf { get; set; }
+
+    /// <summary>Nom de la catégorie d'activité d'une tâche, affiché dans l'infobulle.</summary>
+    [Parameter] public Func<TaskItem, string?>? TaskActivity { get; set; }
 
     [Parameter] public EventCallback<int> OnSelect { get; set; }
     [Parameter] public EventCallback<(int Day, TimeOnly Time)> OnAdd { get; set; }
