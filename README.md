@@ -1,6 +1,8 @@
-# Dashboard perso
+# Carpe Diem
 
 Application personnelle qui centralise **budget**, **dépenses** et **tâches**. Elle tourne entièrement en local sur le Mac : un petit serveur web .NET et une base SQLite, sans cloud ni compte.
+
+> Le nom technique du projet reste `DashboardPerso` (dossiers, solution, emplacement des données, lancement automatique) : seul le nom affiché a changé, la version installée et ses données ne sont pas touchées.
 
 - **Stack** : .NET 10 (LTS), ASP.NET Core + Blazor (rendu interactif côté serveur), Entity Framework Core + SQLite.
 - **Grilles** : `QuickGrid` (gratuit, fourni par Microsoft). Le code est organisé pour pouvoir passer à Telerik UI for Blazor plus tard (voir plus bas).
@@ -89,7 +91,7 @@ Le chemin exact est affiché dans le Terminal au démarrage (`Environnement : �
 
 | Page | Contenu |
 |---|---|
-| **Accueil** (`/`) | Dépensé ce mois-ci vs prévu, reste à dépenser, tâches ouvertes et en retard, budget par catégorie, prochaines tâches, dernières dépenses. |
+| **Accueil** (`/`) | Dans l'ordre : tâches du jour et prochaines échéances, programme du jour (activités et événements Google Agenda), budget par catégorie, dernières dépenses. En haut : tâches ouvertes et en retard, dépensé ce mois-ci vs prévu, reste à dépenser, recettes, solde. |
 | **Budget** (`/budget`) | Catégories et sous-catégories (ex. Automobile › Carburant, Assurance, Entretien), budget **annuel**, vue par mois (annuel ÷ 12) ou par année (avec le prévu à date). |
 | **Opérations** (`/depenses`) | Dépenses et recettes. Liste par mois ou par année (bouton Mois / Année, ou `/depenses?vue=annee`), une vue par provenance (compte, chaque carte), filtre par catégorie, transferts affichables ou masqués, tri, pagination, total. Ajout, modification, suppression. La liste garde sa vue, sa période, ses filtres et sa page au retour d'une fiche. |
 | **Import** (`/depenses/import`) | Import du relevé CSV du Crédit Agricole : aperçu, catégories proposées par des règles, doublons écartés. |
@@ -183,16 +185,16 @@ Le libellé bancaire complet est conservé dans les notes de chaque dépense imp
 
 L'application utilise **votre propre** projet Google Cloud (gratuit) : aucun service tiers ne voit vos agendas.
 
-1. Ouvrez <https://console.cloud.google.com/> avec votre compte Google, puis créez un projet (menu des projets en haut › **Nouveau projet**, ex. « Dashboard perso »).
+1. Ouvrez <https://console.cloud.google.com/> avec votre compte Google, puis créez un projet (menu des projets en haut › **Nouveau projet**, ex. « Carpe Diem »).
 2. **API et services › Bibliothèque** : cherchez **Google Calendar API** et cliquez sur **Activer**.
 3. **Google Auth Platform** (anciennement « Écran de consentement OAuth ») › **Commencer** :
-   nom de l'application « Dashboard perso », votre adresse e-mail d'assistance, audience **Externe**, votre adresse de contact, puis acceptez et **Créer**.
+   nom de l'application « Carpe Diem », votre adresse e-mail d'assistance, audience **Externe**, votre adresse de contact, puis acceptez et **Créer**.
 4. **Audience** : cliquez sur **Publier l'application** (statut « En production »).
    Sans cela (statut « Test »), Google coupe l'accès au bout de 7 jours et il faut se reconnecter chaque semaine.
    Pas besoin de faire valider l'application : vous serez la seule personne à l'utiliser.
-5. **Clients › Créer un client** : type d'application **Application de bureau**, nom « Dashboard perso Mac », **Créer**, puis **Télécharger le JSON** (fichier `client_secret_….json`).
+5. **Clients › Créer un client** : type d'application **Application de bureau**, nom « Carpe Diem Mac », **Créer**, puis **Télécharger le JSON** (fichier `client_secret_….json`).
 6. Dans l'application : **Réglages › Google Agenda**, choisissez ce fichier JSON (ou copiez l'ID client et le secret client), **Enregistrer**, puis **Se connecter à Google**.
-7. Sur la page Google : choisissez votre compte. L'avertissement « Google n'a pas validé cette application » est normal pour une application personnelle : **Paramètres avancés › Accéder à Dashboard perso (non sécurisé)**, puis cochez les deux autorisations (liste des agendas, événements).
+7. Sur la page Google : choisissez votre compte. L'avertissement « Google n'a pas validé cette application » est normal pour une application personnelle : **Paramètres avancés › Accéder à Carpe Diem (non sécurisé)**, puis cochez les deux autorisations (liste des agendas, événements).
 8. De retour dans l'application, cochez les agendas à afficher dans le planning et choisissez l'agenda d'export.
 
 La connexion fonctionne aussi bien avec la version installée (port 5080) qu'avec `dotnet run` (port 5090) : un client « Application de bureau » accepte tout retour sur `http://localhost`.
