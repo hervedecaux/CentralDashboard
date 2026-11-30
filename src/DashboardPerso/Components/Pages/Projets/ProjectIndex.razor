@@ -1,0 +1,120 @@
+@page "/projets"
+@inject ProjectService Projects
+
+<PageTitle>Projets · Dashboard perso</PageTitle>
+
+<header class="page-header">
+    <h1>Projets</h1>
+    <div class="actions">
+        <a class="btn btn-primary" href="projets/nouveau">+ Nouveau projet</a>
+    </div>
+</header>
+
+@if (items is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else
+{
+    <section class="cards">
+        <div class="card stat">
+            <span class="stat-label">À l'étude</span>
+            <span class="stat-value">@Count(ProjectStatus.Definition, ProjectStatus.Quoting)</span>
+            <span class="muted">@Total(ProjectStatus.Definition, ProjectStatus.Quoting)</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label">Acceptés et en cours</span>
+            <span class="stat-value">@Count(ProjectStatus.Accepted, ProjectStatus.InProgress)</span>
+            <span class="muted">@Total(ProjectStatus.Accepted, ProjectStatus.InProgress)</span>
+        </div>
+        <div class="card stat">
+            <span class="stat-label">Réalisés</span>
+            <span class="stat-value">@Count(ProjectStatus.Done)</span>
+            <span class="muted">@Total(ProjectStatus.Done)</span>
+        </div>
+    </section>
+
+    <div class="toolbar">
+        <div class="segmented source-tabs">
+            <button class="@(filter == Open ? "active" : "")" @onclick="() => filter = Open">Ouverts</button>
+            @foreach (var s in Enum.GetValues<ProjectStatus>())
+            {
+                <button class="@(filter == s.ToString() ? "active" : "")" @onclick="() => filter = s.ToString()">@s.Label()</button>
+            }
+            <button class="@(filter == All ? "active" : "")" @onclick="() => filter = All">Tous</button>
+        </div>
+    </div>
+
+    <div class="card table-card">
+        <QuickGrid Items="Filtered" Class="table">
+            <TemplateColumn Title="Projet" SortBy="byName">
+                <a href="projets/@context.Id" class="@(context.Status == ProjectStatus.Abandoned ? "done" : "")">@context.Name</a>
+            </TemplateColumn>
+            <TemplateColumn Title="Statut" SortBy="byStatus">
+                <span class="badge project-status status-@context.Status.ToString().ToLowerInvariant()">@context.Status.Label()</span>
+            </TemplateColumn>
+            <TemplateColumn Title="Coût" SortBy="byCost" Align="Align.End">
+                <span class="nowrap" title="@CostHint(context)">@context.EstimatedCostLabel</span>
+            </TemplateColumn>
+            <TemplateColumn Title="Devis" Align="Align.End">
+                @if (context.Quotes.Count == 0)
+                {
+                    <span class="muted">—</span>
+                }
+                else
+                {
+                    <span>@context.Quotes.Count</span>
+                    @if (context.SelectedQuote is not null) { <span class="badge income">retenu</span> }
+                }
+            </TemplateColumn>
+            <TemplateColumn Title="Date souhaitée" SortBy="byTarget">
+                @(context.TargetDate?.ToString("dd/MM/yyyy") ?? "—")
+            </TemplateColumn>
+        </QuickGrid>
+        @if (!Filtered.Any())
+        {
+            <p class="muted empty">Aucun projet ici.</p>
+        }
+    </div>
+}
+
+@code {
+    private const string Open = "open";
+    private const string All = "all";
+
+    private List<Project>? items;
+    private string filter = Open;
+
+    private readonly GridSort<Project> byName = GridSort<Project>.ByAscending(p => p.Name);
+    private readonly GridSort<Project> byStatus = GridSort<Project>.ByAscending(p => p.Status);
+    private readonly GridSort<Project> byCost = GridSort<Project>.ByAscending(p => p.EstimatedCost.Min ?? decimal.MaxValue);
+    private readonly GridSort<Project> byTarget = GridSort<Project>.ByAscending(p => p.TargetDate ?? DateOnly.MaxValue);
+
+    private IQueryable<Project> Filtered => filter switch
+    {
+        All => items!.AsQueryable(),
+        Open => items!.Where(p => !p.IsClosed).AsQueryable(),
+        var s => items!.Where(p => p.Status.ToString() == s).AsQueryable()
+    };
+
+    protected override async Task OnInitializedAsync() => items = await Projects.GetAllAsync();
+
+    private int Count(params ProjectStatus[] statuses) => items!.Count(p => statuses.Contains(p.Status));
+
+    /// <summary>Somme des coûts estimés (fourchette si au moins un projet en a une).</summary>
+    private string Total(params ProjectStatus[] statuses)
+    {
+        var costs = items!.Where(p => statuses.Contains(p.Status)).Select(p => p.EstimatedCost)
+            .Where(c => c.Min is not null).ToList();
+        if (costs.Count == 0) return "aucun coût connu";
+        return "total " + Project.FormatCost(costs.Sum(c => c.Min!.Value), costs.Sum(c => c.Max ?? c.Min!.Value));
+    }
+
+    private static string CostHint(Project p) => p switch
+    {
+        { SelectedQuote: { } q } => $"Devis retenu : {q.Provider}",
+        { CostMin: not null } => p.IsRange ? "Fourchette estimée" : "Coût estimé",
+        { Quotes.Count: > 0 } => "Du devis le moins cher au plus cher",
+        _ => "Aucun coût saisi"
+    };
+}

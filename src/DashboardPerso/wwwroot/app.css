@@ -321,3 +321,20 @@ input.search { min-width: 280px; }
     .balance-grid { gap: 0.35rem 1rem; }
     .week-label { min-width: 0; }
 }
+
+/* Projets */
+.project-form { display: flex; flex-direction: column; gap: 1rem; }
+.project-form .form-fields { display: flex; flex-direction: column; gap: 1rem; }
+.project-form .field > label, .project-form .field > .form-row { align-self: stretch; }
+.quote-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.quote { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: 8px; }
+.quote.selected { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 6%, var(--surface)); }
+.quote-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.quote-actions label.inline { font-weight: normal; }
+button.link.danger-link { color: var(--danger); }
+.project-status.status-definition { color: var(--muted); }
+.project-status.status-quoting { border-color: var(--warn); color: var(--warn); }
+.project-status.status-accepted { border-color: var(--primary); color: var(--primary); }
+.project-status.status-inprogress { border-color: var(--primary); background: var(--primary); color: #fff; }
+.project-status.status-done { border-color: var(--ok); color: var(--ok); }
+.project-status.status-abandoned { border-style: dashed; color: var(--muted); }
