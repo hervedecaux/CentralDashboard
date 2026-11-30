@@ -1,0 +1,53 @@
+@* Note de 1 à 5 étoiles : cliquable (cliquer de nouveau la même étoile efface la note) ou en lecture seule. *@
+
+@if (ReadOnly)
+{
+    @if (Value is { } v)
+    {
+        <span class="stars readonly" title="@v / @CultureItem.MaxRating" aria-label="@v étoile@(v > 1 ? "s" : "") sur @CultureItem.MaxRating">
+            @for (var i = 1; i <= CultureItem.MaxRating; i++)
+            {
+                <span class="@(i <= v ? "on" : "")" aria-hidden="true">★</span>
+            }
+        </span>
+    }
+    else if (ShowEmpty)
+    {
+        <span class="muted">—</span>
+    }
+}
+else
+{
+    <span class="stars" role="radiogroup" aria-label="Note" @onmouseleave="() => hover = null">
+        @for (var i = 1; i <= CultureItem.MaxRating; i++)
+        {
+            var n = i;
+            <button type="button" role="radio" aria-checked="@(Value == n ? "true" : "false")"
+                    aria-label="@n étoile@(n > 1 ? "s" : "")"
+                    class="@(n <= (hover ?? Value ?? 0) ? "on" : "")"
+                    @onmouseenter="() => hover = n" @onclick="() => Set(n)">★</button>
+        }
+        @if (Value is not null)
+        {
+            <button type="button" class="stars-clear" title="Effacer la note" @onclick="() => Set(null)">Effacer</button>
+        }
+    </span>
+}
+
+@code {
+    [Parameter] public int? Value { get; set; }
+    [Parameter] public EventCallback<int?> ValueChanged { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
+
+    /// <summary>En lecture seule, affiche « — » quand il n'y a pas de note.</summary>
+    [Parameter] public bool ShowEmpty { get; set; }
+
+    private int? hover;
+
+    private async Task Set(int? value)
+    {
+        hover = null;
+        Value = value == Value ? null : value;
+        await ValueChanged.InvokeAsync(Value);
+    }
+}

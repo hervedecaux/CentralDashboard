@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<WeeklySlot> WeeklySlots => Set<WeeklySlot>();
     public DbSet<PlannedActivity> PlannedActivities => Set<PlannedActivity>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<CultureItem> CultureItems => Set<CultureItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -103,6 +104,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         // Projets
         modelBuilder.Entity<Project>().HasIndex(p => p.Status);
+
+        // Culture
+        modelBuilder.Entity<CultureItem>().HasIndex(c => new { c.Kind, c.DoneOn });
 
         // Catégories d'activités de départ, modifiables dans Réglages › Activités.
         modelBuilder.Entity<ActivityCategory>().HasData(

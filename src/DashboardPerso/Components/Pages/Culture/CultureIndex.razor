@@ -1,0 +1,213 @@
+@page "/culture"
+@inject CultureService Culture
+@inject NavigationManager Nav
+
+<PageTitle>Culture · Dashboard perso</PageTitle>
+
+<header class="page-header">
+    <h1>Culture</h1>
+    <div class="actions">
+        <a class="btn btn-primary" href="culture/nouveau?liste=@CultureItem.Slug(kind)">+ Ajouter</a>
+    </div>
+</header>
+
+<div class="segmented source-tabs culture-tabs">
+    @foreach (var k in Enum.GetValues<CultureKind>())
+    {
+        <button class="@(k == kind ? "active" : "")" @onclick="() => SelectKind(k)">
+            @k.Label() @if (counts is not null && counts[k].ToDo > 0) { <span class="tab-count">@counts[k].ToDo</span> }
+        </button>
+    }
+</div>
+
+@if (items is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else
+{
+    <div class="toolbar">
+        <div class="segmented">
+            <button class="@(filter == Filter.ToDo ? "active" : "")" @onclick="() => filter = Filter.ToDo">@CultureItem.ToDoLabel(kind) (@items.Count(i => !i.IsDone))</button>
+            <button class="@(filter == Filter.Done ? "active" : "")" @onclick="() => filter = Filter.Done">@DonePlural (@items.Count(i => i.IsDone))</button>
+            <button class="@(filter == Filter.All ? "active" : "")" @onclick="() => filter = Filter.All">Tout</button>
+        </div>
+        <form class="quick-add" @onsubmit="QuickAdd">
+            <input class="search" placeholder="@QuickPlaceholder" @bind="quickTitle" @bind:event="oninput" aria-label="Titre" />
+            <input placeholder="@CultureItem.CreatorLabel(kind)" @bind="quickCreator" aria-label="@CultureItem.CreatorLabel(kind)" />
+            <button type="submit" class="btn btn-ghost" disabled="@string.IsNullOrWhiteSpace(quickTitle)">Ajouter</button>
+        </form>
+    </div>
+
+    @if (marking is not null)
+    {
+        <div class="card form-card culture-done-card">
+            <div class="card-header">
+                <h2>@CultureItem.MarkLabel(kind) : « @marking.Title »</h2>
+            </div>
+            <div class="form-fields">
+                <label>
+                    Date
+                    <input type="date" @bind="markDate" />
+                </label>
+                <div class="field">
+                    <span>Note</span>
+                    <StarRating @bind-Value="markRating" />
+                </div>
+                <label>
+                    Critique
+                    <textarea rows="4" @bind="markReview" placeholder="Ce que vous en avez pensé (facultatif)"></textarea>
+                </label>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-primary" @onclick="SaveMark">Enregistrer</button>
+                <button type="button" class="btn btn-ghost" @onclick="() => marking = null">Annuler</button>
+            </div>
+        </div>
+    }
+
+    <div class="card table-card">
+        <QuickGrid Items="Filtered" Class="table culture-table">
+            <TemplateColumn Title="Titre" SortBy="byTitle">
+                <CultureTip Item="context"><a href="culture/@context.Id">@context.Title</a></CultureTip>
+                @if (context.IsDone && context.Review is not null)
+                {
+                    <div class="culture-review-excerpt muted small">@context.Review</div>
+                }
+            </TemplateColumn>
+            <TemplateColumn Title="@CultureItem.CreatorLabel(kind)" SortBy="byCreator">
+                @(context.Creator ?? "—")
+            </TemplateColumn>
+            @if (kind == CultureKind.Concert)
+            {
+                <TemplateColumn Title="Concert" SortBy="byEvent">
+                    <span class="nowrap">@(context.EventDate?.ToString("dd/MM/yyyy") ?? "—")</span>
+                    @if (context.Venue is not null) { <div class="muted small">@context.Venue</div> }
+                </TemplateColumn>
+            }
+            @if (filter != Filter.ToDo)
+            {
+                <TemplateColumn Title="@(CultureItem.DoneLabel(kind) + " le")" SortBy="byDone">
+                    <span class="nowrap">@(context.DoneOn?.ToString("dd/MM/yyyy") ?? "—")</span>
+                </TemplateColumn>
+                <TemplateColumn Title="Note" SortBy="byRating">
+                    <StarRating Value="context.Rating" ReadOnly ShowEmpty="context.IsDone" />
+                </TemplateColumn>
+            }
+            else
+            {
+                <TemplateColumn Title="Ajouté le" SortBy="byCreated">
+                    <span class="nowrap">@context.CreatedAt.ToString("dd/MM/yyyy")</span>
+                </TemplateColumn>
+            }
+            <TemplateColumn Align="Align.End">
+                @if (context.IsDone)
+                {
+                    <button type="button" class="btn btn-ghost small" @onclick="() => StartMark(context)">Modifier l'avis</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-ghost small nowrap" @onclick="() => StartMark(context)">✓ @CultureItem.DoneLabel(kind)</button>
+                }
+            </TemplateColumn>
+        </QuickGrid>
+        @if (!Filtered.Any())
+        {
+            <p class="muted empty">@EmptyText</p>
+        }
+    </div>
+}
+
+@code {
+    private enum Filter { ToDo, Done, All }
+
+    [SupplyParameterFromQuery(Name = "liste")] public string? Liste { get; set; }
+
+    private CultureKind kind;
+    private Filter filter = Filter.ToDo;
+    private List<CultureItem>? items;
+    private Dictionary<CultureKind, (int ToDo, int Done)>? counts;
+
+    private string? quickTitle, quickCreator;
+
+    private CultureItem? marking;
+    private DateOnly markDate;
+    private int? markRating;
+    private string? markReview;
+
+    private readonly GridSort<CultureItem> byTitle = GridSort<CultureItem>.ByAscending(c => c.Title);
+    private readonly GridSort<CultureItem> byCreator = GridSort<CultureItem>.ByAscending(c => c.Creator ?? "￿");
+    private readonly GridSort<CultureItem> byEvent = GridSort<CultureItem>.ByAscending(c => c.EventDate ?? DateOnly.MaxValue);
+    private readonly GridSort<CultureItem> byDone = GridSort<CultureItem>.ByDescending(c => c.DoneOn ?? DateOnly.MinValue);
+    private readonly GridSort<CultureItem> byRating = GridSort<CultureItem>.ByDescending(c => c.Rating ?? 0);
+    private readonly GridSort<CultureItem> byCreated = GridSort<CultureItem>.ByAscending(c => c.CreatedAt);
+
+    private IQueryable<CultureItem> Filtered => filter switch
+    {
+        Filter.ToDo => items!.Where(i => !i.IsDone).AsQueryable(),
+        Filter.Done => items!.Where(i => i.IsDone).AsQueryable(),
+        _ => items!.AsQueryable()
+    };
+
+    private string DonePlural => kind switch
+    {
+        CultureKind.Book => "Lus",
+        CultureKind.Series => "Vues",
+        CultureKind.Music => "Écoutés",
+        _ => "Vus"
+    };
+
+    private string QuickPlaceholder => kind switch
+    {
+        CultureKind.Book => "Titre du livre",
+        CultureKind.Film => "Titre du film",
+        CultureKind.Series => "Titre de la série",
+        CultureKind.Music => "Album ou morceau",
+        _ => "Concert"
+    };
+
+    private string EmptyText => filter switch
+    {
+        Filter.Done => "Rien de terminé pour l'instant.",
+        _ => "La liste est vide : ajoutez un titre ci-dessus."
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        kind = CultureItem.FromSlug(Liste) ?? CultureKind.Book;
+        marking = null;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        items = await Culture.GetAllAsync(kind);
+        counts = await Culture.GetCountsAsync();
+    }
+
+    private void SelectKind(CultureKind k) => Nav.NavigateTo($"culture?liste={CultureItem.Slug(k)}");
+
+    private async Task QuickAdd()
+    {
+        if (string.IsNullOrWhiteSpace(quickTitle)) return;
+        await Culture.SaveAsync(new CultureItem { Kind = kind, Title = quickTitle, Creator = quickCreator });
+        quickTitle = quickCreator = null;
+        filter = filter == Filter.Done ? Filter.ToDo : filter;
+        await Load();
+    }
+
+    private void StartMark(CultureItem item)
+    {
+        marking = item;
+        markDate = item.DoneOn ?? DateOnly.FromDateTime(DateTime.Today);
+        markRating = item.Rating;
+        markReview = item.Review;
+    }
+
+    private async Task SaveMark()
+    {
+        await Culture.MarkDoneAsync(marking!.Id, markDate, markRating, markReview);
+        marking = null;
+        await Load();
+    }
+}
