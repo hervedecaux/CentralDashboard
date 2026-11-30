@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ActivityCategory> ActivityCategories => Set<ActivityCategory>();
     public DbSet<WeeklySlot> WeeklySlots => Set<WeeklySlot>();
     public DbSet<PlannedActivity> PlannedActivities => Set<PlannedActivity>();
+    public DbSet<Project> Projects => Set<Project>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -99,6 +100,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasForeignKey(a => a.SlotId)
             .OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<PlannedActivity>().HasIndex(a => a.Date);
+
+        // Projets
+        modelBuilder.Entity<Project>().HasIndex(p => p.Status);
 
         // Catégories d'activités de départ, modifiables dans Réglages › Activités.
         modelBuilder.Entity<ActivityCategory>().HasData(

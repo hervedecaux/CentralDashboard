@@ -1,0 +1,144 @@
+@page "/projets/nouveau"
+@page "/projets/{Id:int}"
+@inject ProjectService Projects
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "Nouveau projet" : model?.Name ?? "Projet") · Dashboard perso</PageTitle>
+
+<header class="page-header">
+    <h1>@(IsNew ? "Nouveau projet" : "Modifier le projet")</h1>
+</header>
+
+@if (model is null)
+{
+    <p class="muted">@(notFound ? "Projet introuvable." : "Chargement…")</p>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="Save" FormName="project-edit" class="project-form">
+        <DataAnnotationsValidator />
+
+        <div class="card form-card">
+            <div class="form-fields">
+                <label>
+                    Nom du projet
+                    <InputText @bind-Value="model.Name" autofocus placeholder="Ex. Refaire la salle de bain" />
+                    <ValidationMessage For="() => model.Name" />
+                </label>
+
+                <label>
+                    Description
+                    <InputTextArea @bind-Value="model.Description" rows="4" />
+                </label>
+
+                <div class="form-row">
+                    <label>
+                        Statut
+                        <InputSelect @bind-Value="model.Status">
+                            @foreach (var s in Enum.GetValues<ProjectStatus>())
+                            {
+                                <option value="@s">@s.Label()</option>
+                            }
+                        </InputSelect>
+                    </label>
+                    <label>
+                        Date souhaitée
+                        <InputDate @bind-Value="model.TargetDate" />
+                    </label>
+                </div>
+
+                <div class="field">
+                    <span>Coût estimé</span>
+                    <div class="segmented">
+                        <button type="button" class="@(costMode == CostMode.None ? "active" : "")" @onclick="() => SetCostMode(CostMode.None)">Pas encore</button>
+                        <button type="button" class="@(costMode == CostMode.Fixed ? "active" : "")" @onclick="() => SetCostMode(CostMode.Fixed)">Coût fixe</button>
+                        <button type="button" class="@(costMode == CostMode.Range ? "active" : "")" @onclick="() => SetCostMode(CostMode.Range)">Fourchette</button>
+                    </div>
+                    @if (costMode == CostMode.Fixed)
+                    {
+                        <label>
+                            Montant (€)
+                            <InputNumber @bind-Value="model.CostMin" step="1" min="0" />
+                            <ValidationMessage For="() => model.CostMin" />
+                        </label>
+                    }
+                    else if (costMode == CostMode.Range)
+                    {
+                        <div class="form-row">
+                            <label>
+                                Entre (€)
+                                <InputNumber @bind-Value="model.CostMin" step="1" min="0" />
+                                <ValidationMessage For="() => model.CostMin" />
+                            </label>
+                            <label>
+                                Et (€)
+                                <InputNumber @bind-Value="model.CostMax" step="1" min="0" />
+                                <ValidationMessage For="() => model.CostMax" />
+                            </label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (error is not null) { <p class="negative">@error</p> }
+
+        <div class="form-actions form-card">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="projets">Annuler</a>
+            @if (!IsNew)
+            {
+                <span class="spacer"></span>
+                <DeleteButton OnConfirm="Delete" />
+            }
+        </div>
+    </EditForm>
+}
+
+@code {
+    private enum CostMode { None, Fixed, Range }
+
+    [Parameter] public int? Id { get; set; }
+    private bool IsNew => Id is null;
+    private Project? model;
+    private bool notFound;
+    private CostMode costMode;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        model = IsNew ? new Project() : await Projects.GetAsync(Id!.Value);
+        notFound = model is null;
+        costMode = model switch
+        {
+            { CostMin: not null, CostMax: not null } => CostMode.Range,
+            { CostMin: not null } or { CostMax: not null } => CostMode.Fixed,
+            _ => CostMode.None
+        };
+    }
+
+    private void SetCostMode(CostMode mode)
+    {
+        costMode = mode;
+        if (mode == CostMode.None) model!.CostMin = model.CostMax = null;
+        if (mode == CostMode.Fixed) model!.CostMax = null;
+    }
+
+    private async Task Save()
+    {
+        error = null;
+        if (costMode == CostMode.Range && (model!.CostMin is null || model.CostMax is null))
+        {
+            error = "Indiquez les deux bornes de la fourchette.";
+            return;
+        }
+        await Projects.SaveAsync(model!);
+        Nav.NavigateTo("projets");
+    }
+
+    private async Task Delete()
+    {
+        await Projects.DeleteAsync(Id!.Value);
+        Nav.NavigateTo("projets");
+    }
+}
