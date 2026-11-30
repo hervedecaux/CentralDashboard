@@ -5,15 +5,14 @@ namespace DashboardPerso.Models;
 public enum ProjectStatus
 {
     [Display(Name = "Définition")] Definition = 0,
-    [Display(Name = "Devis en cours")] Quoting = 1,
-    [Display(Name = "Accepté")] Accepted = 2,
-    [Display(Name = "En cours")] InProgress = 3,
-    [Display(Name = "Réalisé")] Done = 4,
-    [Display(Name = "Abandonné")] Abandoned = 5
+    [Display(Name = "Accepté")] Accepted = 1,
+    [Display(Name = "En cours")] InProgress = 2,
+    [Display(Name = "Réalisé")] Done = 3,
+    [Display(Name = "Abandonné")] Abandoned = 4
 }
 
 /// <summary>
-/// Projet (travaux, achat important…) avec son coût estimé — fixe ou en fourchette — et les devis reçus.
+/// Projet (travaux, achat important…) avec son coût estimé, fixe ou en fourchette, et son statut.
 /// </summary>
 public class Project
 {
@@ -41,29 +40,12 @@ public class Project
 
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
-    public List<ProjectQuote> Quotes { get; set; } = [];
-
     public bool IsClosed => Status is ProjectStatus.Done or ProjectStatus.Abandoned;
 
     public bool IsRange => CostMin is not null && CostMax is not null && CostMax != CostMin;
 
-    public ProjectQuote? SelectedQuote => Quotes.FirstOrDefault(q => q.IsSelected);
-
-    /// <summary>
-    /// Coût retenu pour les totaux : le devis accepté s'il y en a un, sinon le coût saisi,
-    /// sinon l'écart entre le devis le moins cher et le plus cher. (null, null) si rien n'est connu.
-    /// </summary>
-    public (decimal? Min, decimal? Max) EstimatedCost
-    {
-        get
-        {
-            if (SelectedQuote is { } q) return (q.Amount, q.Amount);
-            if (CostMin is not null || CostMax is not null)
-                return (CostMin ?? CostMax, CostMax ?? CostMin);
-            if (Quotes.Count > 0) return (Quotes.Min(x => x.Amount), Quotes.Max(x => x.Amount));
-            return (null, null);
-        }
-    }
+    /// <summary>Coût pour les totaux : (montant, montant) pour un coût fixe, (min, max) pour une fourchette.</summary>
+    public (decimal? Min, decimal? Max) EstimatedCost => (CostMin ?? CostMax, CostMax ?? CostMin);
 
     public static string FormatCost(decimal? min, decimal? max) => (min, max) switch
     {
@@ -81,27 +63,4 @@ public class Project
             return FormatCost(min, max);
         }
     }
-}
-
-/// <summary>Devis reçu pour un projet.</summary>
-public class ProjectQuote
-{
-    public int Id { get; set; }
-
-    public int ProjectId { get; set; }
-    public Project? Project { get; set; }
-
-    /// <summary>Entreprise, artisan ou vendeur.</summary>
-    [StringLength(150)]
-    public string Provider { get; set; } = "";
-
-    public decimal Amount { get; set; }
-
-    public DateOnly? Date { get; set; }
-
-    [StringLength(1000)]
-    public string? Notes { get; set; }
-
-    /// <summary>Devis retenu : son montant devient le coût du projet.</summary>
-    public bool IsSelected { get; set; }
 }

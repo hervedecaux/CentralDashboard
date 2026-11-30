@@ -51,7 +51,7 @@ else
                     <span>Coût estimé</span>
                     <div class="segmented">
                         <button type="button" class="@(costMode == CostMode.None ? "active" : "")" @onclick="() => SetCostMode(CostMode.None)">Pas encore</button>
-                        <button type="button" class="@(costMode == CostMode.Fixed ? "active" : "")" @onclick="() => SetCostMode(CostMode.Fixed)">Montant</button>
+                        <button type="button" class="@(costMode == CostMode.Fixed ? "active" : "")" @onclick="() => SetCostMode(CostMode.Fixed)">Coût fixe</button>
                         <button type="button" class="@(costMode == CostMode.Range ? "active" : "")" @onclick="() => SetCostMode(CostMode.Range)">Fourchette</button>
                     </div>
                     @if (costMode == CostMode.Fixed)
@@ -77,65 +77,7 @@ else
                             </label>
                         </div>
                     }
-                    @if (model.SelectedQuote is { } chosen)
-                    {
-                        <span class="muted small">Le devis retenu (@chosen.Provider, @chosen.Amount.ToString("C")) sert de coût dans les totaux.</span>
-                    }
                 </div>
-            </div>
-        </div>
-
-        <div class="card form-card">
-            <div class="card-header">
-                <h2>Devis</h2>
-                @if (model.Quotes.Count > 1)
-                {
-                    <span class="muted small">de @model.Quotes.Min(q => q.Amount).ToString("C0") à @model.Quotes.Max(q => q.Amount).ToString("C0")</span>
-                }
-            </div>
-            @if (model.Quotes.Count == 0)
-            {
-                <p class="muted">Aucun devis pour l'instant.</p>
-            }
-            <div class="quote-list">
-                @foreach (var q in model.Quotes)
-                {
-                    <div class="quote @(q.IsSelected ? "selected" : "")" @key="q">
-                        <div class="form-row">
-                            <label>
-                                Entreprise / artisan
-                                <InputText @bind-Value="q.Provider" maxlength="150" />
-                            </label>
-                            <label>
-                                Montant (€)
-                                <InputNumber @bind-Value="q.Amount" step="0.01" min="0" />
-                            </label>
-                            <label>
-                                Date du devis
-                                <InputDate @bind-Value="q.Date" />
-                            </label>
-                        </div>
-                        <label>
-                            Notes
-                            <InputText @bind-Value="q.Notes" maxlength="1000" placeholder="Délai, conditions, contact…" />
-                        </label>
-                        <div class="quote-actions">
-                            <label class="inline">
-                                <input type="radio" name="selected-quote" checked="@q.IsSelected" @onchange="() => Select(q)" />
-                                Devis retenu
-                            </label>
-                            @if (q.IsSelected)
-                            {
-                                <button type="button" class="link small" @onclick="() => q.IsSelected = false">Ne plus retenir</button>
-                            }
-                            <span class="spacer"></span>
-                            <button type="button" class="link small danger-link" @onclick="() => model.Quotes.Remove(q)">Retirer ce devis</button>
-                        </div>
-                    </div>
-                }
-            </div>
-            <div class="form-actions">
-                <button type="button" class="btn btn-ghost" @onclick="AddQuote">+ Ajouter un devis</button>
             </div>
         </div>
 
@@ -182,32 +124,15 @@ else
         if (mode == CostMode.Fixed) model!.CostMax = null;
     }
 
-    private void AddQuote() => model!.Quotes.Add(new ProjectQuote { Date = DateOnly.FromDateTime(DateTime.Today) });
-
-    private void Select(ProjectQuote quote)
-    {
-        foreach (var q in model!.Quotes) q.IsSelected = ReferenceEquals(q, quote);
-    }
-
     private async Task Save()
     {
         error = null;
-        if (model!.Quotes.Any(q => string.IsNullOrWhiteSpace(q.Provider)))
-        {
-            error = "Indiquez l'entreprise ou l'artisan de chaque devis (ou retirez les devis vides).";
-            return;
-        }
-        if (model.Quotes.Any(q => q.Amount < 0))
-        {
-            error = "Le montant d'un devis ne peut pas être négatif.";
-            return;
-        }
-        if (costMode == CostMode.Range && (model.CostMin is null || model.CostMax is null))
+        if (costMode == CostMode.Range && (model!.CostMin is null || model.CostMax is null))
         {
             error = "Indiquez les deux bornes de la fourchette.";
             return;
         }
-        await Projects.SaveAsync(model);
+        await Projects.SaveAsync(model!);
         Nav.NavigateTo("projets");
     }
 

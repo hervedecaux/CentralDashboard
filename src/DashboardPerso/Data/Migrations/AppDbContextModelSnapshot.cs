@@ -453,40 +453,6 @@ namespace DashboardPerso.Data.Migrations
                     b.ToTable("Projects");
                 });
 
-            modelBuilder.Entity("DashboardPerso.Models.ProjectQuote", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<double>("Amount")
-                        .HasColumnType("REAL");
-
-                    b.Property<DateOnly?>("Date")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsSelected")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("ProjectId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Provider")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProjectId");
-
-                    b.ToTable("ProjectQuotes");
-                });
-
             modelBuilder.Entity("DashboardPerso.Models.TaskItem", b =>
                 {
                     b.Property<int>("Id")
@@ -666,17 +632,6 @@ namespace DashboardPerso.Data.Migrations
                     b.Navigation("Slot");
                 });
 
-            modelBuilder.Entity("DashboardPerso.Models.ProjectQuote", b =>
-                {
-                    b.HasOne("DashboardPerso.Models.Project", "Project")
-                        .WithMany("Quotes")
-                        .HasForeignKey("ProjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Project");
-                });
-
             modelBuilder.Entity("DashboardPerso.Models.TaskItem", b =>
                 {
                     b.HasOne("DashboardPerso.Models.ActivityCategory", "ActivityCategory")
@@ -718,11 +673,6 @@ namespace DashboardPerso.Data.Migrations
             modelBuilder.Entity("DashboardPerso.Models.Payee", b =>
                 {
                     b.Navigation("Expenses");
-                });
-
-            modelBuilder.Entity("DashboardPerso.Models.Project", b =>
-                {
-                    b.Navigation("Quotes");
                 });
 #pragma warning restore 612, 618
         }
