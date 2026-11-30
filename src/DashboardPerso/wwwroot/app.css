@@ -357,3 +357,23 @@ input.search { min-width: 280px; }
 .tip-card.inline .tip-desc { -webkit-line-clamp: unset; display: block; }
 .tip-meta { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.8rem; }
 .tip-open { z-index: 50 !important; }
+
+/* Culture */
+.culture-tabs { max-width: 100%; }
+.tab-count { display: inline-block; min-width: 1.3rem; margin-left: 0.3rem; padding: 0 0.35rem; border-radius: 999px; font-size: 0.75rem; line-height: 1.3rem; background: var(--bg); color: var(--muted); }
+.segmented button.active .tab-count { background: rgba(255,255,255,.25); color: #fff; }
+.quick-add { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.quick-add input:not(.search) { width: 180px; }
+.culture-done-card .form-fields { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 0.5rem; }
+.culture-done-card .field, .project-form .form-fields > .field { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 550; font-size: 0.92rem; }
+.stars { display: inline-flex; align-items: center; gap: 0.1rem; color: var(--border); font-size: 1.5rem; line-height: 1; }
+.stars button { border: none; background: none; padding: 0 0.05rem; font: inherit; color: inherit; cursor: pointer; }
+.stars .on { color: var(--warn); }
+.stars button.stars-clear { font-size: 0.8rem; color: var(--muted); margin-left: 0.6rem; text-decoration: underline; }
+.stars.readonly { font-size: 1rem; letter-spacing: 0.05em; white-space: nowrap; }
+.culture-review-excerpt { max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 0.15rem; }
+.culture-review { font-style: italic; }
+@media (max-width: 820px) {
+    .quick-add { width: 100%; }
+    .quick-add input:not(.search) { flex: 1 1 140px; width: auto; }
+}

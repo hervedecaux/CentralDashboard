@@ -1,0 +1,33 @@
+@* Entoure le titre d'un élément culturel : sa fiche (notes, note, critique) s'affiche au survol, ou en touchant ⓘ sur mobile. *@
+
+<span class="task-tip" data-tip>
+    @ChildContent
+    <button type="button" class="tip-toggle" aria-label="Détails" title="Détails">i</button>
+    <span class="tip-card" role="tooltip">
+        <strong class="tip-title">@Item.Title</strong>
+        @if (Item.Creator is not null) { <span class="muted">@Item.Creator</span> }
+        <span class="tip-badges">
+            <span class="badge @(Item.IsDone ? "income" : "")">@(Item.IsDone ? CultureItem.DoneLabel(Item.Kind) : CultureItem.ToDoLabel(Item.Kind))</span>
+            @if (Item.Rating is not null) { <StarRating Value="Item.Rating" ReadOnly /> }
+        </span>
+        @if (Item.IsDone && Item.Review is not null)
+        {
+            <span class="tip-desc culture-review">@Item.Review</span>
+        }
+        @if (Item.Notes is not null)
+        {
+            <span class="tip-desc"><span class="muted">Notes :</span> @Item.Notes</span>
+        }
+        <span class="tip-meta">
+            @if (Item.EventDate is { } e) { <span><span class="muted">Concert le</span> @e.ToString("dddd d MMMM yyyy")</span> }
+            @if (Item.Venue is not null) { <span><span class="muted">Lieu</span> @Item.Venue</span> }
+            @if (Item.DoneOn is { } d) { <span><span class="muted">@CultureItem.DoneLabel(Item.Kind) le</span> @d.ToString("d MMMM yyyy")</span> }
+            <span><span class="muted">Ajouté le</span> @Item.CreatedAt.ToString("d MMMM yyyy")</span>
+        </span>
+    </span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public CultureItem Item { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

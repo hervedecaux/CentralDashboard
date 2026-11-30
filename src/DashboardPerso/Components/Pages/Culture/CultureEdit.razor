@@ -1,0 +1,135 @@
+@page "/culture/nouveau"
+@page "/culture/{Id:int}"
+@inject CultureService Culture
+@inject NavigationManager Nav
+
+<PageTitle>@(IsNew ? "Ajouter" : model?.Title ?? "Culture") · Dashboard perso</PageTitle>
+
+<header class="page-header">
+    <h1>@(IsNew ? "Ajouter à la liste" : "Modifier")</h1>
+</header>
+
+@if (model is null)
+{
+    <p class="muted">@(notFound ? "Élément introuvable." : "Chargement…")</p>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="Save" FormName="culture-edit" class="project-form">
+        <DataAnnotationsValidator />
+
+        <div class="card form-card">
+            <div class="form-fields">
+                <label>
+                    Liste
+                    <InputSelect @bind-Value="model.Kind">
+                        @foreach (var k in Enum.GetValues<CultureKind>())
+                        {
+                            <option value="@k">@k.Label()</option>
+                        }
+                    </InputSelect>
+                </label>
+
+                <label>
+                    Titre
+                    <InputText @bind-Value="model.Title" autofocus />
+                    <ValidationMessage For="() => model.Title" />
+                </label>
+
+                <label>
+                    @CultureItem.CreatorLabel(model.Kind)
+                    <InputText @bind-Value="model.Creator" />
+                </label>
+
+                @if (model.Kind == CultureKind.Concert)
+                {
+                    <div class="form-row">
+                        <label>
+                            Date du concert
+                            <InputDate @bind-Value="model.EventDate" />
+                        </label>
+                        <label>
+                            Lieu
+                            <InputText @bind-Value="model.Venue" placeholder="Salle, ville" />
+                        </label>
+                    </div>
+                }
+
+                <label>
+                    Notes
+                    <InputTextArea @bind-Value="model.Notes" rows="2" placeholder="Conseillé par…, où le trouver…" />
+                </label>
+            </div>
+        </div>
+
+        <div class="card form-card">
+            <div class="form-fields">
+                <label class="inline">
+                    <input type="checkbox" checked="@model.IsDone" @onchange="ToggleDone" />
+                    @CultureItem.DoneLabel(model.Kind)
+                </label>
+                @if (model.IsDone)
+                {
+                    <label>
+                        Le
+                        <InputDate @bind-Value="model.DoneOn" />
+                    </label>
+                    <div class="field">
+                        <span>Note</span>
+                        <StarRating @bind-Value="model.Rating" />
+                    </div>
+                    <label>
+                        Critique
+                        <InputTextArea @bind-Value="model.Review" rows="6" placeholder="Ce que vous en avez pensé" />
+                    </label>
+                }
+            </div>
+        </div>
+
+        <div class="form-actions form-card">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <a class="btn btn-ghost" href="@BackUrl">Annuler</a>
+            @if (!IsNew)
+            {
+                <span class="spacer"></span>
+                <DeleteButton OnConfirm="Delete" />
+            }
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "liste")] public string? Liste { get; set; }
+
+    private bool IsNew => Id is null;
+    private CultureItem? model;
+    private bool notFound;
+
+    private string BackUrl => $"culture?liste={CultureItem.Slug(model?.Kind ?? CultureKind.Book)}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        model = IsNew
+            ? new CultureItem { Kind = CultureItem.FromSlug(Liste) ?? CultureKind.Book }
+            : await Culture.GetAsync(Id!.Value);
+        notFound = model is null;
+    }
+
+    private void ToggleDone(ChangeEventArgs e)
+    {
+        model!.DoneOn = e.Value is true ? DateOnly.FromDateTime(DateTime.Today) : null;
+    }
+
+    private async Task Save()
+    {
+        await Culture.SaveAsync(model!);
+        Nav.NavigateTo(BackUrl);
+    }
+
+    private async Task Delete()
+    {
+        await Culture.DeleteAsync(Id!.Value);
+        Nav.NavigateTo(BackUrl);
+    }
+}
