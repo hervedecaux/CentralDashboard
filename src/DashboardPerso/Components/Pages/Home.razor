@@ -5,7 +5,7 @@
 @inject ActivityService Activities
 @inject DashboardPerso.Services.Google.GoogleCalendarService Google
 
-<PageTitle>Accueil · Dashboard perso</PageTitle>
+<PageTitle>Accueil · Carpe Diem</PageTitle>
 
 <header class="page-header">
     <h1>Bonjour 👋</h1>
@@ -19,6 +19,18 @@
 else
 {
     <section class="cards">
+        <div class="card stat">
+            <span class="stat-label">Tâches ouvertes</span>
+            <span class="stat-value">@openTasks</span>
+            @if (overdueTasks > 0)
+            {
+                <span class="negative">@overdueTasks en retard</span>
+            }
+            else
+            {
+                <span class="muted">aucune en retard</span>
+            }
+        </div>
         <div class="card stat">
             <span class="stat-label">Dépensé ce mois-ci</span>
             <span class="stat-value">@spent.ToString("C")</span>
@@ -43,53 +55,9 @@ else
             </span>
         </div>
         <BalanceCard />
-        <div class="card stat">
-            <span class="stat-label">Tâches ouvertes</span>
-            <span class="stat-value">@openTasks</span>
-            @if (overdueTasks > 0)
-            {
-                <span class="negative">@overdueTasks en retard</span>
-            }
-            else
-            {
-                <span class="muted">aucune en retard</span>
-            }
-        </div>
     </section>
 
     <section class="home-grid">
-        <div class="card">
-            <div class="card-header">
-                <h2>@(budgetYear ? $"Budget {DateTime.Today.Year}" : "Budget du mois")</h2>
-                <span class="actions">
-                    <span class="segmented small-seg">
-                        <button class="@(budgetYear ? "" : "active")" @onclick="() => budgetYear = false">Mois</button>
-                        <button class="@(budgetYear ? "active" : "")" @onclick="() => budgetYear = true">Année</button>
-                    </span>
-                    <a href="@(budgetYear ? "budget?vue=annee" : "budget")">Gérer</a>
-                </span>
-            </div>
-            @{ var shown = budgetYear ? yearLines! : lines; }
-            @if (shown.Count == 0)
-            {
-                <p class="muted">Aucune catégorie. <a href="budget/nouveau">Créer une catégorie</a></p>
-            }
-            else if (budgetYear)
-            {
-                <p class="muted small">Dépensé / budget annuel · prévu à date : @ytdPlanned.ToString("C")</p>
-            }
-            @foreach (var line in shown)
-            {
-                <div class="budget-line">
-                    <div class="budget-line-head">
-                        <span><span class="dot" style="background:@line.Category.Color"></span>@line.Category.Name</span>
-                        <span class="muted">@line.Spent.ToString("C") / @line.Planned.ToString("C")</span>
-                    </div>
-                    <ProgressBar Percent="line.Percent" Color="@line.Category.Color" Over="line.IsOver" />
-                </div>
-            }
-        </div>
-
         <div class="card">
             <div class="card-header">
                 <h2>Tâches du jour</h2>
@@ -220,6 +188,38 @@ else
             }
             @if (googleError is not null) { <p class="negative small">Google Agenda : @googleError</p> }
         </section>
+
+        <div class="card">
+            <div class="card-header">
+                <h2>@(budgetYear ? $"Budget {DateTime.Today.Year}" : "Budget du mois")</h2>
+                <span class="actions">
+                    <span class="segmented small-seg">
+                        <button class="@(budgetYear ? "" : "active")" @onclick="() => budgetYear = false">Mois</button>
+                        <button class="@(budgetYear ? "active" : "")" @onclick="() => budgetYear = true">Année</button>
+                    </span>
+                    <a href="@(budgetYear ? "budget?vue=annee" : "budget")">Gérer</a>
+                </span>
+            </div>
+            @{ var shown = budgetYear ? yearLines! : lines; }
+            @if (shown.Count == 0)
+            {
+                <p class="muted">Aucune catégorie. <a href="budget/nouveau">Créer une catégorie</a></p>
+            }
+            else if (budgetYear)
+            {
+                <p class="muted small">Dépensé / budget annuel · prévu à date : @ytdPlanned.ToString("C")</p>
+            }
+            @foreach (var line in shown)
+            {
+                <div class="budget-line">
+                    <div class="budget-line-head">
+                        <span><span class="dot" style="background:@line.Category.Color"></span>@line.Category.Name</span>
+                        <span class="muted">@line.Spent.ToString("C") / @line.Planned.ToString("C")</span>
+                    </div>
+                    <ProgressBar Percent="line.Percent" Color="@line.Category.Color" Over="line.IsOver" />
+                </div>
+            }
+        </div>
 
         <section class="card">
             <div class="card-header">

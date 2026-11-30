@@ -57,7 +57,7 @@ h2 { font-size: 1.05rem; margin: 0; }
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1rem; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 1rem; }
-/* Accueil : budget, tâches, programme et dernières dépenses côte à côte selon la largeur (1 à 4 colonnes). */
+/* Accueil : tâches, programme, budget et dernières dépenses côte à côte selon la largeur (1 à 4 colonnes). */
 .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 1rem; align-items: start; }
 .segmented.small-seg button { padding: 0.2rem 0.6rem; font-size: 0.85rem; }
 .stat { display: flex; flex-direction: column; gap: 0.35rem; }

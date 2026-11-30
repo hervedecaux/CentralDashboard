@@ -214,7 +214,7 @@ public class GoogleCalendarService(GoogleSettingsStore store, GoogleCalendarApi 
         var lines = new List<string>();
         if (!string.IsNullOrWhiteSpace(task.Description)) lines.Add(task.Description.Trim());
         if (task.PlannedFor is not null && task.DueDate is { } due && due != day) lines.Add($"Échéance : {due:dddd d MMMM yyyy}");
-        lines.Add("Tâche exportée depuis Dashboard perso.");
+        lines.Add("Tâche exportée depuis Carpe Diem.");
         return new GoogleEvent
         {
             Summary = (task.Status == TaskItemStatus.Done ? "✔ " : "") + task.Title.Trim(),
@@ -230,7 +230,7 @@ public class GoogleCalendarService(GoogleSettingsStore store, GoogleCalendarApi 
         var title = string.IsNullOrWhiteSpace(a.Title) ? categoryName : $"{a.Title.Trim()} ({categoryName})";
         var lines = new List<string>();
         if (!string.IsNullOrWhiteSpace(a.Notes)) lines.Add(a.Notes.Trim());
-        lines.Add("Activité exportée depuis Dashboard perso.");
+        lines.Add("Activité exportée depuis Carpe Diem.");
         var zone = IanaId(tz);
         return new GoogleEvent
         {
