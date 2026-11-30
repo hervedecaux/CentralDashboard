@@ -94,7 +94,11 @@ else
                 </span>
                 <span class="muted small"><span class="dot" style="background:@ev.Color"></span>Google Agenda · @ev.CalendarName</span>
                 @if (!string.IsNullOrWhiteSpace(ev.Location)) { <span>📍 @ev.Location</span> }
-                @if (!string.IsNullOrWhiteSpace(ev.Description)) { <span class="google-desc small">@ev.Description</span> }
+                @if (TaskId(ev) is { } tid && googleTasks.GetValueOrDefault(tid) is { } evTask)
+                {
+                    <TaskDetails Task="evTask" Activity="@TaskActivity(evTask)" Inline />
+                }
+                else if (!string.IsNullOrWhiteSpace(ev.Description)) { <span class="google-desc small">@ev.Description</span> }
                 <span class="form-actions">
                     @if (ev.Link is not null) { <a class="btn btn-ghost small" href="@ev.Link" target="_blank" rel="noopener">Ouvrir dans Google Agenda</a> }
                     @if (TaskId(ev) is { } taskId) { <a class="btn btn-ghost small" href="taches/@taskId">Voir la tâche</a> }
@@ -173,7 +177,7 @@ else
                             {
                                 <li @key="t.Id">
                                     <span class="task-main">
-                                        <a href="taches/@t.Id">@t.Title</a>
+                                        <TaskTip Task="t" Activity="@TaskActivity(t)"><a href="taches/@t.Id">@t.Title</a></TaskTip>
                                         @if (t.Priority == TaskPriority.High) { <span class="badge prio-high">Haute</span> }
                                         @if (t.PlannedFor is { } p) { <span class="small muted">prévue le @p.ToString("d MMM")</span> }
                                     </span>
@@ -206,6 +210,7 @@ else
 
     <div class="card table-card">
         <WeekGrid Items="gridItems" AllDay="allDayItems" Headers="headers" HighlightDay="highlight"
+                  TaskOf="GridTask" TaskActivity="TaskActivity"
                   OnSelect="Select" OnAdd="Add" OnToggle="Toggle" />
     </div>
 
@@ -250,6 +255,8 @@ else
     private CalendarWeek googleWeek = new([], []);
     private List<CalendarEntry> googleShown = [];
     private CalendarEntry? selectedEvent;
+    /// <summary>Tâches de la base exportées dans Google Agenda cette semaine, par id.</summary>
+    private Dictionary<int, TaskItem> googleTasks = [];
     private string? googleError;
     private List<ActivityTotal> totals = [];
     private List<ActivityTotal> templateTotals = [];
@@ -295,6 +302,7 @@ else
             {
                 googleWeek = await Google.GetEntriesAsync(monday, monday.AddDays(7));
                 googleError = googleWeek.Error;
+                googleTasks = await Tasks.GetByIdsAsync(googleWeek.Entries.Select(TaskId).OfType<int>().Distinct().ToList());
             }
             catch (GoogleNotConnectedException ex)
             {
@@ -563,5 +571,12 @@ else
     }
 
     private string CategoryColor(int id) => categories?.FirstOrDefault(c => c.Id == id)?.Color ?? "#4f6bed";
+    /// <summary>Tâche affichée par un élément de la grille (événement Google exporté depuis une tâche).</summary>
+    private TaskItem? GridTask(int gridId) =>
+        gridId < 0 && googleShown.ElementAtOrDefault(-gridId - 1) is { } e && TaskId(e) is { } id ? googleTasks.GetValueOrDefault(id) : null;
+
+    private string? TaskActivity(TaskItem t) =>
+        t.ActivityCategoryId is { } id ? categories?.FirstOrDefault(c => c.Id == id)?.Name : null;
+
     private string CategoryName(int id) => categories?.FirstOrDefault(c => c.Id == id)?.Name ?? "";
 }

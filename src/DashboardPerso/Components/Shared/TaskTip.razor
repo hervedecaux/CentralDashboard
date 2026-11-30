@@ -1,0 +1,13 @@
+@* Entoure un lien de tâche : ses détails s'affichent au survol, ou en touchant ⓘ sur mobile. *@
+
+<span class="task-tip" data-tip>
+    @ChildContent
+    <button type="button" class="tip-toggle" aria-label="Détails de la tâche" title="Détails">i</button>
+    <TaskDetails Task="Task" Activity="@Activity" />
+</span>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+    [Parameter] public string? Activity { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

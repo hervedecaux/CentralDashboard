@@ -1,0 +1,43 @@
+@* Fiche détaillée d'une tâche, affichée en infobulle au survol (voir wwwroot/js/task-tip.js) ou dans une carte (Inline). *@
+
+<span class="tip-card @(Inline ? "inline" : "")" role="@(Inline ? null : "tooltip")">
+    <strong class="tip-title @(Task.Status == TaskItemStatus.Done ? "done" : "")">@Task.Title</strong>
+    <span class="tip-badges">
+        <span class="badge @StatusClass">@Task.Status.Label()</span>
+        @if (Task.Priority == TaskPriority.High) { <span class="badge prio-high">Priorité haute</span> }
+        else if (Task.Priority == TaskPriority.Low) { <span class="badge">Priorité basse</span> }
+        @if (Task.IsCarriedOver) { <span class="badge warn">Reportée</span> }
+        @if (Task.IsOverdue) { <span class="badge late">En retard</span> }
+    </span>
+    @if (!string.IsNullOrWhiteSpace(Task.Description))
+    {
+        <span class="tip-desc">@Task.Description.Trim()</span>
+    }
+    else
+    {
+        <span class="tip-desc muted">Pas de description.</span>
+    }
+    <span class="tip-meta">
+        @if (Task.PlannedFor is { } p) { <span><span class="muted">Prévue le</span> @p.ToString("dddd d MMMM")</span> }
+        @if (Task.DueDate is { } d) { <span class="@(Task.IsOverdue ? "negative" : "")"><span class="muted">Échéance</span> @d.ToString("dddd d MMMM yyyy")</span> }
+        @if (Activity is not null) { <span><span class="muted">Activité</span> @Activity</span> }
+        @if (Task.Status == TaskItemStatus.Done && Task.CompletedAt is { } c) { <span><span class="muted">Terminée le</span> @c.ToString("d MMMM 'à' HH:mm")</span> }
+    </span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+
+    /// <summary>Nom de la catégorie d'activité de la tâche, s'il est connu.</summary>
+    [Parameter] public string? Activity { get; set; }
+
+    /// <summary>Affichée directement dans la page plutôt qu'en infobulle.</summary>
+    [Parameter] public bool Inline { get; set; }
+
+    private string StatusClass => Task.Status switch
+    {
+        TaskItemStatus.Done => "income",
+        TaskItemStatus.InProgress => "split",
+        _ => ""
+    };
+}
