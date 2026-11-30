@@ -109,7 +109,9 @@ else
                         <span class="task-main">
                             <input type="checkbox" checked="@(t.Status == TaskItemStatus.Done)" title="Marquer comme terminée"
                                    @onchange="e => ToggleTask(t, (bool)e.Value!)" />
-                            <a href="taches/@t.Id" class="@(t.Status == TaskItemStatus.Done ? "done" : "")">@t.Title</a>
+                            <TaskTip Task="t" Activity="@TaskActivity(t)">
+                                <a href="taches/@t.Id" class="@(t.Status == TaskItemStatus.Done ? "done" : "")">@t.Title</a>
+                            </TaskTip>
                             @if (t.Priority == TaskPriority.High) { <span class="badge prio-high">Haute</span> }
                             @if (t.IsCarriedOver) { <span class="badge warn">Reportée</span> }
                         </span>
@@ -131,7 +133,7 @@ else
                     @foreach (var t in upcoming)
                     {
                         <li>
-                            <a href="taches/@t.Id">@t.Title</a>
+                            <TaskTip Task="t" Activity="@TaskActivity(t)"><a href="taches/@t.Id">@t.Title</a></TaskTip>
                             <span class="@(t.IsOverdue ? "negative" : "muted")">@t.DueDate?.ToString("d MMM")</span>
                         </li>
                     }
@@ -177,7 +179,7 @@ else
                                     @foreach (var t in related)
                                     {
                                         <li @key="t.Id">
-                                            <a href="taches/@t.Id">@t.Title</a>
+                                            <TaskTip Task="t" Activity="@TaskActivity(t)"><a href="taches/@t.Id">@t.Title</a></TaskTip>
                                             @if (t.PlannedFor is { } p && p <= today)
                                             {
                                                 <span class="small positive">dans les tâches du jour</span>
@@ -204,7 +206,11 @@ else
                             <span class="task-main">
                                 <span class="muted activity-time">@(e.Start is { } st && e.End is { } en ? st.ToString("HH:mm") + "–" + en.ToString("HH:mm") : "journée")</span>
                                 <span class="dot" style="background:@e.Color"></span>
-                                @if (e.Link is not null) { <a href="@e.Link" target="_blank" rel="noopener">@e.Title</a> }
+                                @if (TaskId(e) is { } tid && googleTasks.GetValueOrDefault(tid) is { } gt)
+                                {
+                                    <TaskTip Task="gt" Activity="@TaskActivity(gt)"><a href="taches/@gt.Id">@e.Title</a></TaskTip>
+                                }
+                                else if (e.Link is not null) { <a href="@e.Link" target="_blank" rel="noopener">@e.Title</a> }
                                 else { <span>@e.Title</span> }
                                 @if (!string.IsNullOrWhiteSpace(e.Location)) { <span class="small muted">@e.Location</span> }
                             </span>
@@ -306,6 +312,15 @@ else
     }
 
     private List<DashboardPerso.Services.Google.CalendarEntry> googleToday = [];
+    /// <summary>Tâches exportées présentes dans les événements Google du jour, par id.</summary>
+    private Dictionary<int, TaskItem> googleTasks = [];
+    private List<ActivityCategory> activityCategories = [];
+
+    private static int? TaskId(DashboardPerso.Services.Google.CalendarEntry e) =>
+        e.LocalKey is { } k && k.StartsWith("task:") && int.TryParse(k[5..], out var id) ? id : null;
+
+    private string? TaskActivity(TaskItem t) =>
+        t.ActivityCategoryId is { } id ? activityCategories.FirstOrDefault(c => c.Id == id)?.Name : null;
     private string? googleError;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -320,6 +335,7 @@ else
             googleToday = week.Entries.Where(e => e.LocalKey is null || !e.LocalKey.StartsWith("activity:"))
                 .OrderBy(e => e.Start ?? TimeOnly.MinValue).ToList();
             googleError = week.Error;
+            googleTasks = await Tasks.GetByIdsAsync(googleToday.Select(TaskId).OfType<int>().Distinct().ToList());
         }
         catch (Exception ex) when (ex is DashboardPerso.Services.Google.GoogleApiException or DashboardPerso.Services.Google.GoogleNotConnectedException)
         {
@@ -334,7 +350,7 @@ else
         activities = await Activities.GetDayAsync(today);
         slotCount = (await Activities.GetSlotsAsync()).Count;
         weekIsEmpty = activities.Count == 0 && (await Activities.GetWeekAsync(ActivityService.MondayOf(today))).Count == 0;
-        var categories = await Activities.GetCategoriesAsync();
+        var categories = activityCategories = await Activities.GetCategoriesAsync();
         activityTasks = [];
         foreach (var a in activities.Where(a => !a.Done))
         {

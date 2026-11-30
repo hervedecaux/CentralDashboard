@@ -321,3 +321,29 @@ input.search { min-width: 280px; }
     .balance-grid { gap: 0.35rem 1rem; }
     .week-label { min-width: 0; }
 }
+
+/* Infobulle de détail d'une tâche (positionnée par js/task-tip.js) */
+.task-tip { display: inline-flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.tip-toggle {
+    display: none; font: italic 700 0.72rem Georgia, serif; width: 1.25rem; height: 1.25rem; padding: 0; border-radius: 50%;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; flex-shrink: 0;
+}
+@media (hover: none) { .tip-toggle { display: inline-block; } }
+.tip-card {
+    display: none; position: fixed; z-index: 1000; width: max-content; max-width: min(340px, calc(100vw - 16px));
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18); padding: 0.7rem 0.85rem; font-size: 0.85rem; line-height: 1.4;
+    text-align: left; white-space: normal; font-weight: normal; cursor: default; pointer-events: none;
+}
+.tip-card.show, .tip-card.inline { display: flex; flex-direction: column; gap: 0.4rem; }
+.tip-card.show { pointer-events: auto; }
+.tip-card.inline { position: static; box-shadow: none; max-width: none; width: auto; border-style: dashed; }
+.tip-title { font-size: 0.95rem; }
+.tip-title.done { text-decoration: line-through; color: var(--muted); }
+.tip-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tip-badges .badge { margin-left: 0; }
+.badge.late { border-color: var(--danger); color: var(--danger); }
+.tip-desc { white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+.tip-card.inline .tip-desc { -webkit-line-clamp: unset; display: block; }
+.tip-meta { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.8rem; }
+.tip-open { z-index: 50 !important; }

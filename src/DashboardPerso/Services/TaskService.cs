@@ -106,6 +106,14 @@ public class TaskService(IDbContextFactory<AppDbContext> dbFactory)
         .ThenBy(t => t.Id)
         .ToList();
 
+    /// <summary>Tâches dont l'id est dans la liste (ex. tâches exportées vues dans Google Agenda).</summary>
+    public async Task<Dictionary<int, TaskItem>> GetByIdsAsync(IReadOnlyCollection<int> ids)
+    {
+        if (ids.Count == 0) return [];
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Tasks.AsNoTracking().Where(t => ids.Contains(t.Id)).ToDictionaryAsync(t => t.Id);
+    }
+
     public async Task<TaskItem?> GetAsync(int id)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
