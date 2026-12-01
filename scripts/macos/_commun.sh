@@ -10,8 +10,12 @@ APP_DIR="${DASHBOARD_APP_DIR:-$HOME/Applications/DashboardPerso}"
 LABEL="local.dashboardperso"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG_DIR="$HOME/Library/Logs/DashboardPerso"
-URL="http://localhost:5080"
+PORT=5080
+URL="http://localhost:$PORT"
 DATA_DIR="$HOME/Library/Application Support/DashboardPerso"
+# Présence de ce fichier = l'application accepte les connexions des autres appareils du wifi (iPhone…).
+# Créé par « installer.sh --reseau-local », supprimé par « installer.sh --local-seulement » ; conservé par les mises à jour.
+RESEAU_LOCAL_FICHIER="$DATA_DIR/acces-reseau-local"
 
 # Par sécurité, le dossier d'installation (qui est remplacé à chaque mise à jour) doit s'appeler DashboardPerso.
 if [[ "$(basename "$APP_DIR")" != "DashboardPerso" ]]; then
@@ -33,4 +37,16 @@ erreur() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; }
 # Arrête l'application lancée en arrière-plan, si elle tourne.
 arreter_agent() {
     launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+}
+
+# Affiche les adresses à taper sur l'iPhone (nom .local du Mac et adresse IP wifi).
+afficher_adresses_reseau() {
+    local nom ip
+    nom="$(scutil --get LocalHostName 2>/dev/null || true)"
+    ip="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
+    echo "  Sur l'iPhone (même wifi que le Mac), ouvrez dans Safari :"
+    [[ -n "$nom" ]] && echo "    http://$nom.local:$PORT"
+    [[ -n "$ip" ]]  && echo "    http://$ip:$PORT   (adresse IP, si le nom ci-dessus ne répond pas)"
+    [[ -z "$nom$ip" ]] && echo "    http://<adresse IP du Mac>:$PORT   (Réglages Système › Wi-Fi › Détails)"
+    return 0
 }

@@ -41,6 +41,19 @@ else
 fi
 
 echo
+echo "== Accès depuis le wifi (iPhone…)"
+if [[ -f "$RESEAU_LOCAL_FICHIER" ]]; then
+    if grep -q -- "--urls" "$PLIST" 2>/dev/null; then ok "Activé."
+    else erreur "Demandé mais pas encore appliqué : relancez scripts/macos/installer.sh"; fi
+    afficher_adresses_reseau
+    if /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null | grep -qi "enabled"; then
+        echo "  Le pare-feu macOS est actif : DashboardPerso doit y être autorisé (Réglages Système › Réseau › Coupe-feu › Options)."
+    fi
+else
+    echo "  Désactivé (ce Mac uniquement). Pour l'activer : scripts/macos/installer.sh --reseau-local"
+fi
+
+echo
 echo "== Dernières erreurs ($LOG_DIR/dashboard-erreurs.log)"
 if [[ -s "$LOG_DIR/dashboard-erreurs.log" ]]; then tail -n 30 "$LOG_DIR/dashboard-erreurs.log" | sed 's/^/  /'
 else echo "  (aucune)"; fi

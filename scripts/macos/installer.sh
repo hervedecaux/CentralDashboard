@@ -3,12 +3,23 @@
 # et la lance automatiquement à l'ouverture de session, en arrière-plan.
 # Relancer ce script met à jour l'installation avec le code actuel du dépôt.
 #
-# Usage : scripts/macos/installer.sh [--sans-navigateur]
+# Usage : scripts/macos/installer.sh [--sans-navigateur] [--reseau-local | --local-seulement]
+#   --reseau-local     rend l'application accessible depuis les autres appareils du wifi (iPhone…) ;
+#                      ce choix est mémorisé et conservé par les mises à jour.
+#   --local-seulement  revient à un accès depuis ce Mac uniquement (réglage par défaut).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_commun.sh"
 
 OUVRIR=1
-[[ "${1:-}" == "--sans-navigateur" ]] && OUVRIR=0
+RESEAU_CHOIX=""
+for arg in "$@"; do
+    case "$arg" in
+        --sans-navigateur) OUVRIR=0 ;;
+        --reseau-local)    RESEAU_CHOIX=oui ;;
+        --local-seulement) RESEAU_CHOIX=non ;;
+        *) erreur "Option inconnue : $arg"; exit 1 ;;
+    esac
+done
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
     erreur "Ce script est prévu pour macOS."
@@ -29,11 +40,22 @@ ok "Application publiée."
 # 2. Arrêt de la version en cours, puis remplacement des fichiers.
 arreter_agent
 sleep 1
-if lsof -nP -iTCP:5080 -sTCP:LISTEN >/dev/null 2>&1; then
-    erreur "Le port 5080 est déjà utilisé (une version lancée avec « dotnet run » ?). Arrêtez-la puis relancez ce script."
+if lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
+    erreur "Le port $PORT est déjà utilisé (une version lancée avec « dotnet run » ?). Arrêtez-la puis relancez ce script."
     exit 1
 fi
-mkdir -p "$(dirname "$APP_DIR")" "$LOG_DIR" "$(dirname "$PLIST")"
+mkdir -p "$(dirname "$APP_DIR")" "$LOG_DIR" "$(dirname "$PLIST")" "$DATA_DIR"
+case "$RESEAU_CHOIX" in
+    oui) touch "$RESEAU_LOCAL_FICHIER" ;;
+    non) rm -f "$RESEAU_LOCAL_FICHIER" ;;
+esac
+# Adresse d'écoute : ce Mac seulement (appsettings.json), ou toutes ses interfaces pour le wifi.
+ARGUMENTS_URLS=""
+if [[ -f "$RESEAU_LOCAL_FICHIER" ]]; then
+    ARGUMENTS_URLS="
+        <string>--urls</string>
+        <string>http://*:$PORT</string>"
+fi
 rm -rf "$APP_DIR"
 mv "$TMP_DIR/app" "$APP_DIR"
 ok "Installée dans $APP_DIR"
@@ -49,7 +71,7 @@ cat > "$PLIST" <<PLIST
     <string>$LABEL</string>
     <key>ProgramArguments</key>
     <array>
-        <string>$APP_DIR/DashboardPerso</string>
+        <string>$APP_DIR/DashboardPerso</string>$ARGUMENTS_URLS
     </array>
     <key>WorkingDirectory</key>
     <string>$APP_DIR</string>
@@ -88,6 +110,13 @@ for _ in $(seq 1 30); do
         [[ $OUVRIR -eq 1 ]] && open "$URL"
         echo "  Données : $DATA_DIR"
         echo "  Journaux : $LOG_DIR"
+        if [[ -f "$RESEAU_LOCAL_FICHIER" ]]; then
+            ok "Accès depuis le wifi activé (pour le couper : installer.sh --local-seulement)."
+            afficher_adresses_reseau
+            echo "  Si macOS demande d'autoriser DashboardPerso à accepter les connexions entrantes, cliquez sur Autoriser."
+        else
+            echo "  Accessible depuis ce Mac uniquement. Pour l'iPhone : scripts/macos/installer.sh --reseau-local"
+        fi
         exit 0
     fi
     sleep 1
