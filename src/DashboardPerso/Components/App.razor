@@ -3,7 +3,13 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1d2330" />
+    @* Ajout à l'écran d'accueil de l'iPhone : s'ouvre en plein écran, comme une application. *@
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Carpe Diem" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <base href="/" />
     <link rel="icon" href="data:," />
     <ResourcePreloader />
@@ -18,6 +24,7 @@
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["js/task-tip.js"]"></script>
+    <script src="@Assets["js/mobile.js"]"></script>
 </body>
 
 </html>

@@ -303,15 +303,10 @@ input.search { min-width: 280px; }
 .backup-card code { word-break: break-all; }
 .backup-list li { align-items: center; }
 
-/* Petits écrans (fenêtre étroite, tablette, téléphone) : menu en haut, marges réduites */
+/* Petits écrans (fenêtre étroite, tablette, téléphone) : barre d'onglets en bas, menu complet en panneau, marges réduites */
 @media (max-width: 820px) {
     .app { flex-direction: column; }
-    .sidebar { position: static; width: auto; height: auto; padding: 0.75rem; }
-    .brand { padding: 0 0.25rem 0.6rem; }
-    .sidebar nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
-    .sidebar nav a { padding: 0.35rem 0.6rem; font-size: 0.9rem; }
-    .nav-section { display: none; }
-    .content { padding: 1rem; }
+    .content { padding: calc(1rem + env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) calc(5.5rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
     .stat-value { font-size: 1.4rem; }
     .cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
     .card { padding: 0.9rem 1rem; }
@@ -376,4 +371,140 @@ input.search { min-width: 280px; }
 @media (max-width: 820px) {
     .quick-add { width: 100%; }
     .quick-add input:not(.search) { flex: 1 1 140px; width: auto; }
+}
+
+/* ===== Navigation mobile : barre d'onglets + menu en panneau ===== */
+.tabbar, .menu-close, .menu-backdrop { display: none; }
+@media (max-width: 820px) {
+    .sidebar {
+        position: fixed; z-index: 900; top: 0; bottom: 0; left: 0; width: min(300px, 82vw); height: auto;
+        padding: calc(1rem + env(safe-area-inset-top)) 0.75rem calc(1rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+        transform: translateX(-105%); transition: transform .22s ease; box-shadow: 0 0 40px rgba(0,0,0,.35); overscroll-behavior: contain;
+    }
+    .sidebar.open { transform: none; }
+    .brand { display: flex; align-items: center; justify-content: space-between; }
+    .menu-close { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: none; border-radius: 50%; background: rgba(255,255,255,.08); color: #fff; font-size: 1rem; cursor: pointer; }
+    .sidebar nav a { padding: 0.75rem 0.85rem; font-size: 1rem; }
+    .menu-backdrop { display: block; position: fixed; inset: 0; z-index: 890; background: rgba(0,0,0,.4); }
+
+    .tabbar {
+        display: flex; position: fixed; z-index: 800; left: 0; right: 0; bottom: 0;
+        padding: 0.3rem max(0.25rem, env(safe-area-inset-right)) calc(0.3rem + env(safe-area-inset-bottom)) max(0.25rem, env(safe-area-inset-left));
+        background: color-mix(in srgb, var(--surface) 92%, transparent); border-top: 1px solid var(--border);
+        -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+    }
+    .tabbar a, .tabbar button {
+        flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.3rem 0 0.15rem;
+        border: none; background: none; font: inherit; font-size: 0.66rem; color: var(--muted); cursor: pointer; text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .tabbar span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tabbar svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .tabbar a.active, .tabbar button.active { color: var(--primary); }
+    .tabbar a.active svg { fill: color-mix(in srgb, var(--primary) 15%, transparent); }
+    #blazor-error-ui { bottom: calc(4rem + env(safe-area-inset-bottom)); }
+}
+
+/* ===== Téléphone : confort tactile, tableaux en cartes ===== */
+@media (max-width: 640px) {
+    :root { -webkit-text-size-adjust: 100%; }
+    h1 { font-size: 1.45rem; }
+    .content { gap: 1rem; }
+    .page-header { gap: 0.6rem; }
+    .page-header > p { flex-basis: 100%; }
+
+    /* Champs à 16 px : sinon Safari zoome la page à chaque saisie. Cibles tactiles d'au moins 44 px. */
+    input, select, textarea { font-size: 16px; }
+    input:not([type=checkbox]):not([type=radio]):not([type=color]), select { min-height: 44px; }
+    input[type=date], input[type=time], input[type=month] { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; }
+    input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; }
+    .btn { min-height: 44px; padding: 0.55rem 1rem; justify-content: center; }
+    .btn.small { min-height: 36px; padding: 0.35rem 0.75rem; }
+    button.link.small, .task-actions button.link { padding: 0.45rem 0.2rem; }
+    .form-card { max-width: none; }
+    .form-row { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+    .form-actions { flex-wrap: wrap; }
+    .form-actions .btn-primary { flex: 1 1 auto; }
+    .month-selector .btn { min-width: 44px; }
+    .month-selector { flex: 1 1 auto; justify-content: space-between; }
+    .month-label { min-width: 0; }
+
+    /* Onglets segmentés : défilement horizontal plutôt que débordement */
+    .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .segmented::-webkit-scrollbar { display: none; }
+    .segmented button { white-space: nowrap; flex-shrink: 0; min-height: 40px; }
+    .segmented.small-seg button { min-height: 32px; }
+    .culture-tabs { flex-wrap: nowrap; }
+    .toolbar { gap: 0.6rem; }
+
+    /* Listes et montants */
+    .list li { padding: 0.65rem 0; }
+    .list li > span:last-child, .amount { white-space: nowrap; }
+    .task-list li { flex-wrap: wrap; row-gap: 0.3rem; }
+    .task-main { flex: 1 1 60%; }
+    .task-main > input[type=checkbox] + * { flex: 1 1 calc(100% - 2.5rem); min-width: 0; }
+    .task-actions { margin-left: auto; }
+    .card-header { gap: 0.6rem; flex-wrap: wrap; }
+    .activity-tasks { margin-left: 1rem; }
+    .activity-time { min-width: 0; }
+    .quick-add input, .quick-add input:not(.search) { flex: 1 1 160px; width: auto; min-width: 0; }
+    .inline-edit { flex-wrap: wrap; }
+    .inline-edit select { max-width: none; flex: 1 1 140px; }
+    .rule-draft > * { flex: 1 1 auto; }
+    .split-row { grid-template-columns: 1fr 96px auto; }
+    .balance-grid { grid-template-columns: 1fr max-content; }
+    .culture-review-excerpt { max-width: 100%; white-space: normal; }
+
+    /* Tableaux : chaque ligne devient une carte (titres de colonnes posés par js/mobile.js).
+       La classe .no-stack garde le tableau d'origine avec défilement horizontal. */
+    .table-card table.table:not(.no-stack) { display: block; }
+    .table-card table.table:not(.no-stack) > thead { display: none; }
+    .table-card table.table:not(.no-stack) > tbody,
+    .table-card table.table:not(.no-stack) > tfoot { display: block; }
+    .content .table-card table.table:not(.no-stack) > tbody > tr,
+    .content .table-card table.table:not(.no-stack) > tfoot > tr {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.9rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border);
+    }
+    .content .table-card table.table:not(.no-stack) > tbody > tr:last-child { border-bottom: none; }
+    .content .table-card table.quickgrid.table:not(.no-stack) > tbody > tr:not([aria-rowindex]) { display: none; }
+    .content .table-card table.quickgrid.table:not(.no-stack) > tbody > tr:nth-last-child(1 of [aria-rowindex]) { border-bottom: none; }
+    .content .table-card table.table:not(.no-stack) > tfoot > tr { border-top: 2px solid var(--border); border-bottom: none; font-weight: 600; }
+    .content .table-card table.table:not(.no-stack) > tbody > tr > td,
+    .content .table-card table.table:not(.no-stack) > tfoot > tr > * {
+        display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; flex: 1 1 calc(50% - 0.9rem); min-width: 0;
+        padding: 0 !important; border: none !important; text-align: left !important; white-space: normal;
+    }
+    .content .table-card table.table:not(.no-stack) > tbody > tr > td::before,
+    .content .table-card table.table:not(.no-stack) > tfoot > tr > *::before {
+        content: attr(data-label); font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
+    }
+    .content .table-card table.table:not(.no-stack) td[data-label=""]::before,
+    .content .table-card table.table:not(.no-stack) td:not([data-label])::before,
+    .content .table-card table.table:not(.no-stack) td.cell-primary::before { display: none; }
+    /* Cellule sans titre (case à cocher, actions) : à sa taille ; cellule principale : en tête, en gras. */
+    .content .table-card table.table:not(.no-stack) td[data-label=""] { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 0.6rem; }
+    .content .table-card table.table:not(.no-stack) td[data-label=""]:last-child:not(:first-child) { margin-left: auto; }
+    .content .table-card table.table:not(.no-stack) td.col-check { order: -2; width: auto; }
+    .content .table-card table.table:not(.no-stack) td.cell-primary { order: -1; flex: 1 1 60%; font-weight: 600; font-size: 1rem; }
+    .content .table-card table.table:not(.no-stack) td.cell-primary .muted { font-weight: normal; }
+    .content .table-card table.table:not(.no-stack) td[colspan]:not([colspan="1"]) { flex: 1 1 100%; }
+    .content .table-card table.table:not(.no-stack) td.indent { padding-left: 0 !important; }
+    .content .table-card table.table:not(.no-stack) tr.sub { padding-left: 2rem; }
+    .content .table-card table.table:not(.no-stack) td .progress { width: 100%; }
+    .budget-tree td:first-child { white-space: normal; }
+    .import-table .label-input, .import-table select { width: 100%; }
+    .table-card table.table.no-stack { min-width: max-content; }
+
+    /* Planning : environ deux jours visibles, on fait glisser pour voir les autres ; heures fixes à gauche */
+    .week-grid-scroll { container-type: inline-size; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scroll-padding-left: 44px; }
+    .week-grid { grid-template-columns: 44px repeat(7, calc((100cqw - 44px) / 2)); min-width: 0; width: max-content; }
+    .wg-day-head { scroll-snap-align: start; padding: 0.55rem 0.4rem; }
+    .wg-corner, .wg-hours, .wg-allday-label { position: sticky; left: 0; z-index: 3; background: var(--surface); }
+    .wg-corner { z-index: 4; }
+    .wg-hour { padding: 0 0.3rem; }
+    .wg-day-head button.link { font-size: 1.4rem; padding: 0 0.4rem; }
+    .wg-item input[type=checkbox] { width: 16px; height: 16px; }
+    .week-label { font-size: 0.92rem; }
+    .day-picker { display: flex; }
+    .day-picker button { flex: 1 1 auto; min-height: 40px; padding: 0.4rem 0.5rem; }
 }
