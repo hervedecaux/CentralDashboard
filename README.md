@@ -71,6 +71,24 @@ Ensuite, il suffit d'ouvrir http://localhost:5080 (pensez à le mettre en favori
 
 Vos données restent dans `~/Library/Application Support/DashboardPerso/` : installer, mettre à jour ou désinstaller n'y touche pas, et les migrations s'appliquent au redémarrage. La version installée utilise le port 5080 et `dashboard.db` ; `dotnet run` utilise le port 5090 et `dashboard-dev.db` : les deux peuvent tourner en même temps.
 
+### 4. Ouvrir l'application depuis l'iPhone (même wifi)
+
+Par défaut, l'application n'accepte que les connexions venant du Mac lui-même. Pour l'ouvrir depuis l'iPhone :
+
+```bash
+scripts/macos/installer.sh --reseau-local
+```
+
+À la fin, le script affiche les adresses à taper dans Safari sur l'iPhone, par exemple `http://Mac-de-Herve.local:5080` ou `http://192.168.1.23:5080`. Le Mac doit être allumé, session ouverte, et l'iPhone sur le **même wifi**. Dans Safari, **Partager › Sur l'écran d'accueil** ajoute une icône qui ouvre directement l'application.
+
+- Ce choix est mémorisé : `scripts/macos/mettre-a-jour.sh` le conserve. Pour revenir à un accès depuis le Mac seul : `scripts/macos/installer.sh --local-seulement`.
+- Si macOS demande « Voulez-vous que l'application DashboardPerso accepte les connexions entrantes ? », répondez **Autoriser** (uniquement si le coupe-feu est activé dans Réglages Système › Réseau › Coupe-feu).
+- Si l'adresse en `.local` ne répond pas, utilisez l'adresse IP. Elle peut changer quand la box redémarre : `scripts/macos/diagnostic.sh` affiche l'adresse actuelle (on peut aussi réserver une adresse fixe au Mac dans les réglages de la box).
+- L'application n'a pas de mot de passe : toute personne connectée à votre wifi peut l'ouvrir. N'activez cette option que sur un réseau de confiance (pas sur un wifi public).
+- La connexion à Google Agenda se fait depuis le Mac (http://localhost:5080) : Google refuse le retour vers une adresse du réseau local.
+
+Pour la version de développement : `dotnet run --urls "http://*:5090"`, puis `http://<nom-du-mac>.local:5090` sur l'iPhone.
+
 ## Où sont mes données ?
 
 Dans un seul fichier SQLite :
