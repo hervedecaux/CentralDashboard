@@ -79,7 +79,9 @@ Par défaut, l'application n'accepte que les connexions venant du Mac lui-même.
 scripts/macos/installer.sh --reseau-local
 ```
 
-À la fin, le script affiche les adresses à taper dans Safari sur l'iPhone, par exemple `http://Mac-de-Herve.local:5080` ou `http://192.168.1.23:5080`. Le Mac doit être allumé, session ouverte, et l'iPhone sur le **même wifi**. Dans Safari, **Partager › Sur l'écran d'accueil** ajoute une icône qui ouvre directement l'application.
+À la fin, le script affiche les adresses à taper dans Safari sur l'iPhone, par exemple `http://Mac-de-Herve.local:5080` ou `http://192.168.1.23:5080`. Le Mac doit être allumé, session ouverte, et l'iPhone sur le **même wifi**. Dans Safari, **Partager › Sur l'écran d'accueil** ajoute une icône qui ouvre directement l'application. Ouverte ainsi, elle s'affiche en plein écran, sans la barre de Safari.
+
+Sur l'iPhone, la navigation passe par la barre d'onglets en bas (Accueil, Tâches, Planning, Budget, Opérations) ; l'onglet **Menu** ouvre la liste complète des pages et des réglages. Les tableaux s'affichent en cartes, et le planning montre deux jours à la fois : faites glisser pour voir les autres.
 
 - Ce choix est mémorisé : `scripts/macos/mettre-a-jour.sh` le conserve. Pour revenir à un accès depuis le Mac seul : `scripts/macos/installer.sh --local-seulement`.
 - Si macOS demande « Voulez-vous que l'application DashboardPerso accepte les connexions entrantes ? », répondez **Autoriser** (uniquement si le coupe-feu est activé dans Réglages Système › Réseau › Coupe-feu).

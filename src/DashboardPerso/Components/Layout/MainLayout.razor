@@ -1,8 +1,14 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
 <div class="app">
-    <aside class="sidebar">
-        <div class="brand">Carpe Diem</div>
+    @* Sur téléphone, le menu complet devient un panneau ouvert par l'onglet « Menu » de la barre du bas. *@
+    <aside class="sidebar @(menuOpen ? "open" : "")" id="main-menu">
+        <div class="brand">
+            Carpe Diem
+            <button type="button" class="menu-close" aria-label="Fermer le menu" @onclick="CloseMenu">✕</button>
+        </div>
         <nav>
             <NavLink href="" Match="NavLinkMatch.All">Accueil</NavLink>
             <NavLink href="budget">Budget</NavLink>
@@ -22,9 +28,41 @@
             <NavLink href="donnees">Données</NavLink>
         </nav>
     </aside>
+    @if (menuOpen)
+    {
+        <div class="menu-backdrop" @onclick="CloseMenu"></div>
+    }
     <main class="content">
         @Body
     </main>
+
+    @* Barre d'onglets en bas de l'écran, visible uniquement sur téléphone. *@
+    <nav class="tabbar" aria-label="Navigation principale">
+        <NavLink href="" Match="NavLinkMatch.All">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></svg>
+            <span>Accueil</span>
+        </NavLink>
+        <NavLink href="taches">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="m8 12 3 3 5-6" /></svg>
+            <span>Tâches</span>
+        </NavLink>
+        <NavLink href="planning" Match="NavLinkMatch.All">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+            <span>Planning</span>
+        </NavLink>
+        <NavLink href="budget">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z" /><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" /></svg>
+            <span>Budget</span>
+        </NavLink>
+        <NavLink href="depenses">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></svg>
+            <span>Opérations</span>
+        </NavLink>
+        <button type="button" class="@(menuOpen ? "active" : "")" aria-controls="main-menu" aria-expanded="@(menuOpen ? "true" : "false")" @onclick="ToggleMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            <span>Menu</span>
+        </button>
+    </nav>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -32,3 +70,22 @@
     <a href="." class="reload">Recharger</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private bool menuOpen;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void ToggleMenu() => menuOpen = !menuOpen;
+    private void CloseMenu() => menuOpen = false;
+
+    // Le panneau se referme dès qu'on choisit une page.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!menuOpen) return;
+        menuOpen = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}
