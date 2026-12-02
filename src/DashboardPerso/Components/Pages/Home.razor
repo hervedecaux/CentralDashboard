@@ -4,6 +4,7 @@
 @inject TaskService Tasks
 @inject ActivityService Activities
 @inject DashboardPerso.Services.Google.GoogleCalendarService Google
+@inject HomeWidgetService Widgets
 
 <PageTitle>Accueil · Carpe Diem</PageTitle>
 
@@ -18,7 +19,15 @@
 }
 else
 {
+    @if (HomeWidgetService.All.All(w => !Show(w.Key)))
+    {
+        <p class="muted">Tous les widgets sont masqués. <a href="reglages/accueil">Choisir les widgets affichés</a></p>
+    }
+    @if (AnyShown(HomeWidgetService.StatsGroup))
+    {
     <section class="cards">
+        @if (Show(HomeWidgetService.OpenTasks))
+        {
         <div class="card stat">
             <span class="stat-label">Tâches ouvertes</span>
             <span class="stat-value">@openTasks</span>
@@ -31,21 +40,33 @@ else
                 <span class="muted">aucune en retard</span>
             }
         </div>
+        }
+        @if (Show(HomeWidgetService.MonthSpent))
+        {
         <div class="card stat">
             <span class="stat-label">Dépensé ce mois-ci</span>
             <span class="stat-value">@spent.ToString("C")</span>
             <span class="muted">sur @planned.ToString("C") prévus (budget annuel ÷ 12)</span>
         </div>
+        }
+        @if (Show(HomeWidgetService.YearSpent))
+        {
         <div class="card stat">
             <span class="stat-label">Depuis le 1er janvier</span>
             <span class="stat-value @(ytdSpent > ytdPlanned ? "negative" : "")">@ytdSpent.ToString("C")</span>
             <span class="muted">prévu à date : @ytdPlanned.ToString("C")</span>
         </div>
+        }
+        @if (Show(HomeWidgetService.LeftToSpend))
+        {
         <div class="card stat">
             <span class="stat-label">Reste à dépenser</span>
             <span class="stat-value @(planned - spent < 0 ? "negative" : "")">@((planned - spent).ToString("C"))</span>
             <ProgressBar Percent="@(planned > 0 ? (double)(spent / planned * 100) : 0)" />
         </div>
+        }
+        @if (Show(HomeWidgetService.MonthIncome))
+        {
         <div class="card stat">
             <span class="stat-label">Recettes ce mois-ci</span>
             <span class="stat-value positive">@income.ToString("C")</span>
@@ -54,10 +75,19 @@ else
                 else { @($"solde du mois {(income - spent >= 0 ? "+" : "")}{(income - spent).ToString("C")}") }
             </span>
         </div>
-        <BalanceCard />
+        }
+        @if (Show(HomeWidgetService.Balance))
+        {
+            <BalanceCard />
+        }
     </section>
+    }
 
+    @if (AnyShown(HomeWidgetService.PanelsGroup))
+    {
     <section class="home-grid">
+        @if (Show(HomeWidgetService.DayTasks))
+        {
         <div class="card">
             <div class="card-header">
                 <h2>Tâches du jour</h2>
@@ -108,7 +138,10 @@ else
                 </ul>
             }
         </div>
+        }
 
+        @if (Show(HomeWidgetService.DayProgram))
+        {
         <section class="card">
             <div class="card-header">
                 <h2>Au programme aujourd'hui</h2>
@@ -188,7 +221,10 @@ else
             }
             @if (googleError is not null) { <p class="negative small">Google Agenda : @googleError</p> }
         </section>
+        }
 
+        @if (Show(HomeWidgetService.BudgetTracking))
+        {
         <div class="card">
             <div class="card-header">
                 <h2>@(budgetYear ? $"Budget {DateTime.Today.Year}" : "Budget du mois")</h2>
@@ -220,9 +256,15 @@ else
                 </div>
             }
         </div>
+        }
 
-        <AccountsWidget />
+        @if (Show(HomeWidgetService.Accounts))
+        {
+            <AccountsWidget />
+        }
 
+        @if (Show(HomeWidgetService.LatestExpenses))
+        {
         <section class="card">
             <div class="card-header">
                 <h2>Dernières dépenses</h2>
@@ -253,7 +295,9 @@ else
                 }
             </ul>
         </section>
+        }
     </section>
+    }
 }
 
 @code {
@@ -273,8 +317,15 @@ else
     private bool weekIsEmpty;
     private DateOnly today = DateOnly.FromDateTime(DateTime.Today);
 
+    /// <summary>Widgets masqués dans Réglages › Page d'accueil.</summary>
+    private HashSet<string> hidden = [];
+
+    private bool Show(string widget) => !hidden.Contains(widget);
+    private bool AnyShown(string group) => HomeWidgetService.All.Any(w => w.Group == group && Show(w.Key));
+
     protected override async Task OnInitializedAsync()
     {
+        hidden = await Widgets.GetHiddenAsync();
         var today = DateTime.Today;
         lines = await Budget.GetMonthSummaryAsync(today.Year, today.Month);
         spent = await Expenses.GetMonthTotalAsync(today.Year, today.Month);
@@ -328,7 +379,7 @@ else
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Événements Google du jour, chargés après l'affichage pour ne pas ralentir l'accueil.
-        if (!firstRender || !Google.IsConnected) return;
+        if (!firstRender || !Google.IsConnected || !Show(HomeWidgetService.DayProgram)) return;
         try
         {
             var day = DateOnly.FromDateTime(DateTime.Today);

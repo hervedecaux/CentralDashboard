@@ -1,0 +1,71 @@
+@page "/reglages/accueil"
+@inject HomeWidgetService Widgets
+
+<PageTitle>Page d'accueil · Carpe Diem</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Page d'accueil</h1>
+        <p class="muted">Choisissez les widgets affichés sur l'accueil. Le choix est enregistré aussitôt.</p>
+    </div>
+    <span class="actions">
+        <a class="btn btn-ghost" href="">Voir l'accueil</a>
+    </span>
+</header>
+
+@if (hidden is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else
+{
+    <div class="widget-settings">
+        @foreach (var group in HomeWidgetService.All.GroupBy(w => w.Group))
+        {
+            <section class="card form-card">
+                <div class="card-header">
+                    <h2>@group.Key</h2>
+                    <span class="muted small">@group.Count(w => !hidden.Contains(w.Key)) / @group.Count() affichés</span>
+                </div>
+                <ul class="list widget-list">
+                    @foreach (var w in group)
+                    {
+                        <li @key="w.Key">
+                            <label class="widget-option">
+                                <input type="checkbox" checked="@(!hidden.Contains(w.Key))" @onchange="e => Toggle(w, (bool)e.Value!)" />
+                                <span>
+                                    <span class="widget-name">@w.Label</span>
+                                    <span class="muted small">@w.Description</span>
+                                </span>
+                            </label>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+    @if (hidden.Count > 0)
+    {
+        <div class="form-actions">
+            <button class="btn btn-ghost" @onclick="ShowAll">Tout réafficher</button>
+        </div>
+    }
+}
+
+@code {
+    private HashSet<string>? hidden;
+
+    protected override async Task OnInitializedAsync() => hidden = await Widgets.GetHiddenAsync();
+
+    private async Task Toggle(HomeWidget widget, bool visible)
+    {
+        await Widgets.SetVisibleAsync(widget.Key, visible);
+        if (visible) hidden!.Remove(widget.Key); else hidden!.Add(widget.Key);
+    }
+
+    private async Task ShowAll()
+    {
+        await Widgets.ShowAllAsync();
+        hidden!.Clear();
+    }
+}
