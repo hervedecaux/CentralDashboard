@@ -42,6 +42,14 @@ public sealed class HomeWidgetTests : IDisposable
     }
 
     [Fact]
+    public async Task Masque_le_solde_d_un_compte_en_particulier()
+    {
+        await widgets.SetVisibleAsync(HomeWidgetService.BalanceAccountKey(2), false);
+        Assert.Equal(["balance:2"], await widgets.GetHiddenAsync());
+        await Assert.ThrowsAsync<ArgumentException>(() => widgets.SetVisibleAsync("balance:abc", false));
+    }
+
+    [Fact]
     public async Task Refuse_un_widget_inconnu()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => widgets.SetVisibleAsync("inconnu", false));

@@ -1,5 +1,6 @@
 @page "/reglages/accueil"
 @inject HomeWidgetService Widgets
+@inject AccountService Accounts
 
 <PageTitle>Page d'accueil · Carpe Diem</PageTitle>
 
@@ -38,6 +39,29 @@ else
                                     <span class="muted small">@w.Description</span>
                                 </span>
                             </label>
+                            @if (w.Key == HomeWidgetService.Balance && accounts.Count > 0)
+                            {
+                                var balanceShown = !hidden.Contains(w.Key);
+                                <ul class="widget-sublist @(balanceShown ? "" : "disabled")">
+                                    @foreach (var a in accounts)
+                                    {
+                                        var key = HomeWidgetService.BalanceAccountKey(a.Account.Id);
+                                        <li @key="key">
+                                            <label class="widget-option">
+                                                <input type="checkbox" checked="@(!hidden.Contains(key))" disabled="@(!balanceShown)"
+                                                       @onchange="e => ToggleKey(key, (bool)e.Value!)" />
+                                                <span>
+                                                    <span class="widget-name">@a.Account.Label</span>
+                                                    @if (a.Balance is null)
+                                                    {
+                                                        <span class="muted small">pas de solde initial : non affiché pour l'instant</span>
+                                                    }
+                                                </span>
+                                            </label>
+                                        </li>
+                                    }
+                                </ul>
+                            }
                         </li>
                     }
                 </ul>
@@ -54,13 +78,21 @@ else
 
 @code {
     private HashSet<string>? hidden;
+    /// <summary>Comptes bancaires : un solde par compte dans le widget « Solde théorique ».</summary>
+    private List<AccountBalanceSummary> accounts = [];
 
-    protected override async Task OnInitializedAsync() => hidden = await Widgets.GetHiddenAsync();
-
-    private async Task Toggle(HomeWidget widget, bool visible)
+    protected override async Task OnInitializedAsync()
     {
-        await Widgets.SetVisibleAsync(widget.Key, visible);
-        if (visible) hidden!.Remove(widget.Key); else hidden!.Add(widget.Key);
+        accounts = await Accounts.GetBankBalancesAsync();
+        hidden = await Widgets.GetHiddenAsync();
+    }
+
+    private Task Toggle(HomeWidget widget, bool visible) => ToggleKey(widget.Key, visible);
+
+    private async Task ToggleKey(string key, bool visible)
+    {
+        await Widgets.SetVisibleAsync(key, visible);
+        if (visible) hidden!.Remove(key); else hidden!.Add(key);
     }
 
     private async Task ShowAll()
