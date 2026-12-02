@@ -9,10 +9,11 @@ public enum CultureKind
     [Display(Name = "Films")] Film = 1,
     [Display(Name = "Séries")] Series = 2,
     [Display(Name = "Musique")] Music = 3,
-    [Display(Name = "Concerts")] Concert = 4
+    [Display(Name = "Concerts")] Concert = 4,
+    [Display(Name = "Spectacles")] Show = 5
 }
 
-/// <summary>Livre, film, série, album ou concert : à découvrir, puis lu / vu / écouté avec une note et une critique.</summary>
+/// <summary>Livre, film, série, album, concert ou spectacle : à découvrir, puis lu / vu / écouté avec une note et une critique.</summary>
 public class CultureItem
 {
     public const int MaxRating = 5;
@@ -29,11 +30,11 @@ public class CultureItem
     [StringLength(200)]
     public string? Creator { get; set; }
 
-    /// <summary>Concerts : salle ou ville.</summary>
+    /// <summary>Concerts et spectacles : salle ou ville.</summary>
     [StringLength(200)]
     public string? Venue { get; set; }
 
-    /// <summary>Concerts : date du concert.</summary>
+    /// <summary>Concerts et spectacles : date de la représentation.</summary>
     public DateOnly? EventDate { get; set; }
 
     /// <summary>Pourquoi l'ajouter, qui l'a conseillé, où le trouver…</summary>
@@ -53,6 +54,12 @@ public class CultureItem
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public bool IsDone => DoneOn is not null;
+
+    /// <summary>Concerts et spectacles : listes qui ont une date et un lieu.</summary>
+    public static bool IsEvent(CultureKind kind) => kind is CultureKind.Concert or CultureKind.Show;
+
+    /// <summary>« Concert », « Spectacle » : nom d'un élément de la liste.</summary>
+    public static string EventLabel(CultureKind kind) => kind == CultureKind.Show ? "Spectacle" : "Concert";
 
     /// <summary>Participe passé du statut terminé : « Lu », « Vu », « Écouté »…</summary>
     public static string DoneLabel(CultureKind kind) => kind switch
@@ -87,6 +94,7 @@ public class CultureItem
         CultureKind.Book => "Auteur",
         CultureKind.Film => "Réalisateur",
         CultureKind.Series => "Créateur ou plateforme",
+        CultureKind.Show => "Artiste ou compagnie",
         _ => "Artiste"
     };
 
@@ -97,6 +105,7 @@ public class CultureItem
         CultureKind.Film => "films",
         CultureKind.Series => "series",
         CultureKind.Music => "musique",
+        CultureKind.Show => "spectacles",
         _ => "concerts"
     };
 

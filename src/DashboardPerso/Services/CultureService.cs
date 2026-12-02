@@ -82,7 +82,7 @@ public class CultureService(IDbContextFactory<AppDbContext> dbFactory)
         item.Notes = Clean(item.Notes);
         item.Review = Clean(item.Review);
         item.Rating = NormalizeRating(item.Rating);
-        if (item.Kind != CultureKind.Concert)
+        if (!CultureItem.IsEvent(item.Kind))
         {
             item.Venue = null;
             item.EventDate = null;

@@ -78,9 +78,9 @@ else
             <TemplateColumn Title="@CultureItem.CreatorLabel(kind)" SortBy="byCreator">
                 @(context.Creator ?? "—")
             </TemplateColumn>
-            @if (kind == CultureKind.Concert)
+            @if (CultureItem.IsEvent(kind))
             {
-                <TemplateColumn Title="Concert" SortBy="byEvent">
+                <TemplateColumn Title="Date" SortBy="byEvent">
                     <span class="nowrap">@(context.EventDate?.ToString("dd/MM/yyyy") ?? "—")</span>
                     @if (context.Venue is not null) { <div class="muted small">@context.Venue</div> }
                 </TemplateColumn>
@@ -163,6 +163,7 @@ else
         CultureKind.Film => "Titre du film",
         CultureKind.Series => "Titre de la série",
         CultureKind.Music => "Album ou morceau",
+        CultureKind.Show => "Spectacle",
         _ => "Concert"
     };
 

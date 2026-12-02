@@ -74,6 +74,12 @@ public sealed class CultureTests : IDisposable
         var concert = new CultureItem { Kind = CultureKind.Concert, Title = "Concert", Venue = " Olympia ", EventDate = new DateOnly(2027, 1, 1) };
         await culture.SaveAsync(concert);
         Assert.Equal("Olympia", (await culture.GetAsync(concert.Id))!.Venue);
+
+        var show = new CultureItem { Kind = CultureKind.Show, Title = "Spectacle", Venue = "Théâtre du Châtelet", EventDate = new DateOnly(2027, 2, 1) };
+        await culture.SaveAsync(show);
+        var savedShow = (await culture.GetAsync(show.Id))!;
+        Assert.Equal("Théâtre du Châtelet", savedShow.Venue);
+        Assert.Equal(new DateOnly(2027, 2, 1), savedShow.EventDate);
     }
 
     [Fact]

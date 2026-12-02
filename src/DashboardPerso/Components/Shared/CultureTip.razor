@@ -19,7 +19,7 @@
             <span class="tip-desc"><span class="muted">Notes :</span> @Item.Notes</span>
         }
         <span class="tip-meta">
-            @if (Item.EventDate is { } e) { <span><span class="muted">Concert le</span> @e.ToString("dddd d MMMM yyyy")</span> }
+            @if (Item.EventDate is { } e) { <span><span class="muted">@CultureItem.EventLabel(Item.Kind) le</span> @e.ToString("dddd d MMMM yyyy")</span> }
             @if (Item.Venue is not null) { <span><span class="muted">Lieu</span> @Item.Venue</span> }
             @if (Item.DoneOn is { } d) { <span><span class="muted">@CultureItem.DoneLabel(Item.Kind) le</span> @d.ToString("d MMMM yyyy")</span> }
             <span><span class="muted">Ajouté le</span> @Item.CreatedAt.ToString("d MMMM yyyy")</span>
