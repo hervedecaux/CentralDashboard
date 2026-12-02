@@ -4,13 +4,26 @@
 
 <PageTitle>Courses · Carpe Diem</PageTitle>
 
-<header class="page-header">
+<header class="page-header no-print">
     <h1>Courses</h1>
     <div class="actions">
+        @if (items is { Count: > 0 })
+        {
+            @if (items.Any(i => i.IsChecked))
+            {
+                <label class="print-option small">
+                    <input type="checkbox" @bind="printChecked" /> Imprimer aussi les articles cochés
+                </label>
+            }
+            @* Ouvre la boîte d'impression du navigateur : seule la feuille « print-sheet » ci-dessous est imprimée. *@
+            <button type="button" class="btn btn-primary" onclick="window.print()">Imprimer</button>
+        }
         <a class="btn btn-ghost" href="categories-courses">Catégories</a>
     </div>
 </header>
 
+@* display: contents : garde l'espacement de la page à l'écran, tout en masquant ce bloc à l'impression. *@
+<div class="no-print no-print-wrap">
 <ShoppingTabs Current="liste" ListCount="@(items?.Count ?? 0)" ArticleCount="@(articles?.Count ?? 0)" />
 
 @if (error is not null) { <p class="negative">@error</p> }
@@ -162,6 +175,58 @@ else
         </div>
     }
 }
+</div>
+
+@if (items is { Count: > 0 })
+{
+    var printed = PrintedItems.ToList();
+    var printTotals = ShoppingService.Totals(printed);
+    @* Feuille d'impression : masquée à l'écran, seule visible sur papier (voir @media print dans app.css). *@
+    <section class="print-sheet">
+        <header class="print-head">
+            <h1>Liste de courses</h1>
+            <span>@DateTime.Today.ToString("dddd d MMMM yyyy", CultureInfo.GetCultureInfo("fr-FR"))</span>
+        </header>
+        <div class="print-groups">
+            @foreach (var group in printed.GroupBy(i => i.Article.CategoryId))
+            {
+                var cat = group.First().Article.Category;
+                var subtotal = group.Sum(i => i.EstimatedTotal ?? 0);
+                <div class="print-group">
+                    <h2>
+                        <span class="print-dot" style="background:@(cat?.Color ?? "#6b7280")"></span>
+                        <span class="print-group-name">@(cat?.Name ?? "Sans catégorie")</span>
+                        @if (subtotal > 0) { <span class="print-amount">@subtotal.ToString("C")</span> }
+                    </h2>
+                    <ul>
+                        @foreach (var line in group)
+                        {
+                            <li class="@(line.IsChecked ? "checked" : "")">
+                                <span class="print-box">@(line.IsChecked ? "✓" : "")</span>
+                                <span class="print-name">
+                                    @line.Article.Name
+                                    @if (line.Quantity != 1 || line.Article.Unit is not null)
+                                    {
+                                        <span class="print-qty">× @Qty(line.Quantity)@(line.Article.Unit is { } u ? " " + u : "")</span>
+                                    }
+                                </span>
+                                <span class="print-amount">@(line.EstimatedTotal?.ToString("C") ?? "")</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+        <footer class="print-foot">
+            <span>@printTotals.Lines article@(printTotals.Lines > 1 ? "s" : "")</span>
+            <span>Total estimé <strong>@printTotals.Estimated.ToString("C")</strong></span>
+            @if (printTotals.WithoutPrice > 0)
+            {
+                <span class="print-note">@printTotals.WithoutPrice sans prix indicatif, non compté@(printTotals.WithoutPrice > 1 ? "s" : "") dans le total.</span>
+            }
+        </footer>
+    </section>
+}
 
 @code {
     private List<ShoppingListItem>? items;
@@ -174,6 +239,11 @@ else
     private string? newPrice;
     private bool confirmClear;
     private string? error;
+    private bool printChecked;
+
+    /// <summary>Lignes imprimées : ce qui reste à acheter, plus les articles cochés si demandé (ou si tout est coché).</summary>
+    private IEnumerable<ShoppingListItem> PrintedItems =>
+        printChecked || items!.All(i => i.IsChecked) ? items! : items!.Where(i => !i.IsChecked);
 
     private bool ShowChips => browse || !string.IsNullOrWhiteSpace(search);
 

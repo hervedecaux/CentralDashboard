@@ -596,3 +596,37 @@ input.search { min-width: 280px; }
     .shop-article-form > .shop-price-input, .shop-article-form > .shop-unit-input { flex: 1 1 calc(50% - 0.6rem); }
     .shop-article-actions { justify-content: flex-start; flex-wrap: wrap; }
 }
+
+/* Impression de la liste de courses : à l'écran, la feuille est masquée ; sur papier, seule elle s'affiche. */
+.print-option { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); cursor: pointer; }
+.print-sheet { display: none; }
+.no-print-wrap { display: contents; }
+
+@media print {
+    @page { size: A4; margin: 12mm; }
+    :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #555; background: #fff; color: #000; font-size: 11pt; }
+    .sidebar, .tabbar, .menu-backdrop, .no-print, #components-reconnect-modal { display: none !important; }
+    .app { display: block; min-height: 0; }
+    .content { padding: 0; max-width: none; display: block; }
+
+    .print-sheet { display: block; color: #000; }
+    .print-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-bottom: 2px solid #000; padding-bottom: 4pt; margin-bottom: 10pt; }
+    .print-head h1 { font-size: 18pt; }
+    .print-head span { font-size: 10pt; color: #444; }
+    .print-head span::first-letter { text-transform: uppercase; }
+    /* Deux colonnes pour tenir sur une page ; une catégorie n'est jamais coupée entre deux colonnes. */
+    .print-groups { column-count: 2; column-gap: 12mm; }
+    .print-group { break-inside: avoid; page-break-inside: avoid; margin-bottom: 10pt; }
+    .print-group h2 { display: flex; align-items: center; gap: 5pt; font-size: 10pt; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid #999; padding-bottom: 2pt; margin-bottom: 2pt; }
+    .print-group-name { flex: 1; }
+    .print-dot { width: 7pt; height: 7pt; border-radius: 50%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-group ul { list-style: none; margin: 0; padding: 0; }
+    .print-group li { display: flex; align-items: center; gap: 6pt; padding: 3pt 0; border-bottom: 1px dotted #bbb; break-inside: avoid; }
+    .print-box { flex: 0 0 auto; width: 11pt; height: 11pt; border: 1.2pt solid #000; border-radius: 2pt; display: inline-flex; align-items: center; justify-content: center; font-size: 8pt; line-height: 1; }
+    .print-name { flex: 1; min-width: 0; }
+    .print-qty { color: #444; font-size: 9.5pt; margin-left: 3pt; white-space: nowrap; }
+    .print-amount { font-variant-numeric: tabular-nums; font-size: 9.5pt; color: #333; white-space: nowrap; }
+    .print-group li.checked .print-name { text-decoration: line-through; color: #777; }
+    .print-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4pt 1rem; border-top: 2px solid #000; padding-top: 5pt; margin-top: 4pt; font-size: 11pt; break-inside: avoid; }
+    .print-note { flex-basis: 100%; font-size: 9pt; color: #555; }
+}
