@@ -17,6 +17,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PlannedActivity> PlannedActivities => Set<PlannedActivity>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<CultureItem> CultureItems => Set<CultureItem>();
+    public DbSet<ShoppingCategory> ShoppingCategories => Set<ShoppingCategory>();
+    public DbSet<ShoppingArticle> ShoppingArticles => Set<ShoppingArticle>();
+    public DbSet<ShoppingListItem> ShoppingListItems => Set<ShoppingListItem>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
@@ -107,6 +110,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         // Culture
         modelBuilder.Entity<CultureItem>().HasIndex(c => new { c.Kind, c.DoneOn });
+
+        // Courses : un article supprimé quitte la liste ; une catégorie supprimée laisse ses articles sans catégorie.
+        modelBuilder.Entity<ShoppingArticle>()
+            .HasOne(a => a.Category).WithMany()
+            .HasForeignKey(a => a.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<ShoppingArticle>().HasIndex(a => a.Name);
+        modelBuilder.Entity<ShoppingListItem>()
+            .HasOne(i => i.Article).WithMany()
+            .HasForeignKey(i => i.ArticleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<ShoppingListItem>().HasIndex(i => i.ArticleId).IsUnique();
+
+        // Catégories de courses de départ, modifiables dans Réglages › Catégories de courses.
+        modelBuilder.Entity<ShoppingCategory>().HasData(
+            new ShoppingCategory { Id = 1, Name = "Alimentaire", Color = "#2e9e6a", SortOrder = 1 },
+            new ShoppingCategory { Id = 2, Name = "Boissons", Color = "#2b8fb3", SortOrder = 2 },
+            new ShoppingCategory { Id = 3, Name = "Hygiène", Color = "#7a5bd1", SortOrder = 3 },
+            new ShoppingCategory { Id = 4, Name = "Produits ménagers", Color = "#e08a1e", SortOrder = 4 });
 
         // Catégories d'activités de départ, modifiables dans Réglages › Activités.
         modelBuilder.Entity<ActivityCategory>().HasData(

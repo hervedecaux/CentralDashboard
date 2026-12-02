@@ -1,0 +1,15 @@
+@* Onglets des pages Courses : la liste en cours et le catalogue d'articles. *@
+<div class="segmented source-tabs">
+    <a class="@(Current == "liste" ? "active" : "")" href="courses">
+        Ma liste @if (ListCount > 0) { <span class="tab-count">@ListCount</span> }
+    </a>
+    <a class="@(Current == "articles" ? "active" : "")" href="courses/articles">
+        Articles @if (ArticleCount > 0) { <span class="tab-count">@ArticleCount</span> }
+    </a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Current { get; set; } = "liste";
+    [Parameter] public int ListCount { get; set; }
+    [Parameter] public int ArticleCount { get; set; }
+}

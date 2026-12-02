@@ -502,6 +502,119 @@ namespace DashboardPerso.Data.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("DashboardPerso.Models.ShoppingArticle", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("Price")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("ShoppingArticles");
+                });
+
+            modelBuilder.Entity("DashboardPerso.Models.ShoppingCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ShoppingCategories");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Color = "#2e9e6a",
+                            Name = "Alimentaire",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Color = "#2b8fb3",
+                            Name = "Boissons",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Color = "#7a5bd1",
+                            Name = "Hygiène",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Color = "#e08a1e",
+                            Name = "Produits ménagers",
+                            SortOrder = 4
+                        });
+                });
+
+            modelBuilder.Entity("DashboardPerso.Models.ShoppingListItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsChecked")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("Quantity")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId")
+                        .IsUnique();
+
+                    b.ToTable("ShoppingListItems");
+                });
+
             modelBuilder.Entity("DashboardPerso.Models.TaskItem", b =>
                 {
                     b.Property<int>("Id")
@@ -679,6 +792,27 @@ namespace DashboardPerso.Data.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Slot");
+                });
+
+            modelBuilder.Entity("DashboardPerso.Models.ShoppingArticle", b =>
+                {
+                    b.HasOne("DashboardPerso.Models.ShoppingCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("DashboardPerso.Models.ShoppingListItem", b =>
+                {
+                    b.HasOne("DashboardPerso.Models.ShoppingArticle", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Article");
                 });
 
             modelBuilder.Entity("DashboardPerso.Models.TaskItem", b =>

@@ -508,3 +508,91 @@ input.search { min-width: 280px; }
     .day-picker { display: flex; }
     .day-picker button { flex: 1 1 auto; min-height: 40px; padding: 0.4rem 0.5rem; }
 }
+
+/* ===== Courses : liste, catalogue, catégories ===== */
+.segmented a { display: inline-flex; align-items: center; padding: 0.45rem 0.9rem; color: var(--text); text-decoration: none; }
+.segmented a + a { border-left: 1px solid var(--border); }
+.segmented a.active { background: var(--primary); color: #fff; }
+.segmented a.active .tab-count { background: rgba(255,255,255,.25); color: #fff; }
+.shop-summary { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; align-items: flex-end; }
+.shop-of { font-size: 1rem; font-weight: 500; }
+.shop-note { flex-basis: 100%; margin: 0; }
+.shop-add { display: flex; flex-direction: column; gap: 0.9rem; }
+.shop-search { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.shop-search input.search { flex: 1 1 260px; }
+.btn.active { border-color: var(--primary); color: var(--primary); }
+.shop-chip-group { display: flex; flex-direction: column; gap: 0.4rem; }
+.shop-chip-title { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.shop-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.shop-chip {
+    display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 0.5rem 0.35rem 0.75rem; border: 1px solid var(--border);
+    border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.shop-chip:hover { border-color: var(--primary); }
+.shop-chip .muted { font-size: 0.8rem; }
+.shop-chip-plus, .shop-chip-qty { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.3rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+.shop-chip-plus { background: var(--bg); color: var(--primary); }
+.shop-chip.in-list { border-color: color-mix(in srgb, var(--ok) 60%, var(--border)); background: color-mix(in srgb, var(--ok) 8%, var(--surface)); }
+.shop-chip-qty { background: var(--ok); color: #fff; }
+.shop-chip-new { color: var(--primary); border-style: dashed; }
+.shop-new { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; padding: 0.7rem 0.8rem; border: 1px dashed var(--border); border-radius: 8px; }
+.shop-new-title { flex-basis: 100%; font-size: 0.92rem; }
+.shop-price-input { width: 7rem; }
+.shop-unit-input { width: 10rem; }
+
+.shop-group { padding: 0.9rem 1.25rem 0.4rem; }
+.shop-group-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+.shop-lines { list-style: none; margin: 0; padding: 0; }
+.shop-line {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto 6.5rem auto; align-items: center; gap: 0.5rem 1rem;
+    padding: 0.55rem 0; border-top: 1px solid var(--border);
+}
+.shop-line:first-child { border-top: none; }
+.shop-line-name { display: flex; flex-direction: column; min-width: 0; }
+.shop-line-title { font-weight: 550; overflow-wrap: anywhere; }
+.shop-line-total { text-align: right; }
+.shop-line.checked .shop-line-title { text-decoration: line-through; color: var(--muted); }
+.shop-line.checked .shop-line-total, .shop-line.checked .stepper { opacity: .55; }
+.stepper { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.stepper button { border: none; background: transparent; width: 2rem; font: inherit; font-size: 1.05rem; color: var(--primary); cursor: pointer; }
+.stepper button:disabled { color: var(--border); cursor: default; }
+.stepper input { width: 3rem; border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); border-radius: 0; text-align: center; padding: 0.3rem 0.2rem; }
+.shop-remove { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 0.9rem; width: 2rem; height: 2rem; border-radius: 50%; }
+.shop-remove:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+.shop-footer { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: flex-end; }
+.shop-article-actions { display: flex; gap: 0.6rem; align-items: center; justify-content: flex-end; }
+.shop-article-actions .confirm.small { font-size: 0.85rem; }
+.inline-edit.shop-article-form { flex-wrap: wrap; }
+.shop-article-form > .shop-price-input { min-width: 0; width: 7rem; }
+.shop-article-form > .shop-unit-input { min-width: 0; width: 11rem; }
+.inline-edit.shop-article-form input:first-child { flex: 1 1 220px; }
+
+@media (max-width: 640px) {
+    .segmented a { white-space: nowrap; flex-shrink: 0; min-height: 40px; }
+    .shop-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .shop-summary .stat:last-of-type { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 0.5rem; }
+    .shop-summary .stat:last-of-type .stat-value { font-size: 1.05rem; }
+    .shop-search { flex-wrap: nowrap; }
+    .shop-search input.search { flex: 1 1 auto; }
+    .shop-search .btn { flex: 0 0 auto; }
+    .shop-summary .stat-value { font-size: 1.3rem; }
+    .shop-chip { padding: 0.5rem 0.55rem 0.5rem 0.85rem; font-size: 0.95rem; min-height: 40px; }
+    .shop-new select, .shop-new .btn { flex: 1 1 100%; }
+    .shop-new .shop-price-input { flex: 1 1 100%; width: auto; }
+    .shop-group { padding: 0.8rem 1rem 0.3rem; }
+    /* Ligne : case, nom et montant en haut ; quantité et retrait en dessous, alignés sous le nom. */
+    .shop-line { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "check name total" ". qty remove"; gap: 0.35rem 0.75rem; padding: 0.6rem 0; }
+    .shop-line > input[type=checkbox] { grid-area: check; width: 26px; height: 26px; }
+    .shop-line-name { grid-area: name; }
+    .shop-line .stepper { grid-area: qty; justify-self: start; }
+    .shop-line-total { grid-area: total; align-self: start; padding-top: 0.1rem; }
+    .shop-remove { grid-area: remove; justify-self: end; width: 40px; height: 40px; }
+    .stepper button { width: 44px; min-height: 38px; }
+    .stepper input:not([type=checkbox]) { min-height: 38px; width: 3.5rem; }
+    .shop-footer { justify-content: stretch; }
+    .shop-footer > .btn { flex: 1 1 100%; }
+    .shop-price-input, .shop-unit-input { width: auto; }
+    .shop-article-form > input, .shop-article-form > select { flex: 1 1 100%; }
+    .shop-article-form > .shop-price-input, .shop-article-form > .shop-unit-input { flex: 1 1 calc(50% - 0.6rem); }
+    .shop-article-actions { justify-content: flex-start; flex-wrap: wrap; }
+}

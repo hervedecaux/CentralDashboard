@@ -180,6 +180,18 @@ Ce qui est importé :
 
 Le libellé bancaire complet est conservé dans les notes de chaque dépense importée.
 
+## Liste de courses
+
+Menu **Courses** (aussi dans la barre d'onglets de l'iPhone) :
+
+- **Articles** : le catalogue de vos articles habituels, chacun avec une **catégorie**, un **prix indicatif** et une unité facultative (« kg », « pack de 6 »…).
+- **Ma liste** : cherchez un article (sans souci des accents ni des majuscules) ou ouvrez le **catalogue** et touchez un article pour l'ajouter ; un article qui n'existe pas encore peut être créé directement depuis la recherche. La liste est groupée par catégorie, avec les quantités (boutons − / +, décimales acceptées pour les kilos) et le **total estimé**. En magasin, cochez les articles mis dans le caddie : le **reste à acheter** se met à jour, puis « Retirer les articles cochés » nettoie la liste.
+- **Réglages › Catégories de courses** : Alimentaire, Boissons, Hygiène et Produits ménagers au départ ; renommez-les, ajoutez-en, et rangez-les dans l'ordre où vous parcourez le magasin (c'est l'ordre de la liste).
+
+![Liste de courses](docs/apercu-courses-liste.png)
+
+<img src="docs/apercu-iphone-courses.png" alt="Liste de courses sur iPhone" width="300">
+
 ## Planning d'activités
 
 - **Réglages › Activités** : catégories d'activités modifiables (nom, couleur, sous-catégories). Au départ : Travail, Travaux, Tâches ménagères, Loisirs › Sport, Musique, Lecture, Photo.
