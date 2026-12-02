@@ -30,9 +30,10 @@ public sealed class ActivityPlanningTests : IDisposable
     public async Task Les_categories_de_depart_sont_creees_avec_les_loisirs_en_sous_categories()
     {
         var cats = await activities.GetCategoriesAsync();
-        Assert.Equal(["Travail", "Travaux", "Tâches ménagères", "Loisirs", "Sport", "Musique", "Lecture", "Photo"],
+        Assert.Equal(["Travail", "Travaux", "Tâches ménagères", "Loisirs", "Sport", "Musique", "Lecture", "Photo", "Spectacles"],
             cats.Select(c => c.Name));
-        Assert.All(cats.Where(c => c.Name is "Sport" or "Photo"), c => Assert.Equal(4, c.ParentId));
+        Assert.All(cats.Where(c => c.Name is "Sport" or "Photo" or "Spectacles"), c => Assert.Equal(4, c.ParentId));
+        Assert.Equal(5, cats.Single(c => c.Name == "Spectacles").SortOrder);
     }
 
     [Fact]
