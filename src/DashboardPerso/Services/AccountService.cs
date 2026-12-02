@@ -31,6 +31,30 @@ public enum AccountDeletion
 
 public record AccountBalanceSummary(Account Account, AccountBalance? Balance);
 
+/// <summary>Ligne du widget « Synthèse des comptes » : solde (comptes bancaires) et mouvements du mois.</summary>
+public record AccountOverviewLine(Account Account, AccountBalance? Balance, decimal MonthIn, decimal MonthOut, DateOnly? LastOperation)
+{
+    /// <summary>Variation du mois : entrées − sorties (transferts compris, comme dans le solde).</summary>
+    public decimal MonthNet => MonthIn - MonthOut;
+}
+
+/// <summary>Synthèse de tous les comptes et cartes pour un mois.</summary>
+public record AccountsOverview(List<AccountOverviewLine> Lines)
+{
+    public List<AccountOverviewLine> BankAccounts => Lines.Where(l => l.Account.IsBankAccount).ToList();
+    public List<AccountOverviewLine> Cards => Lines.Where(l => !l.Account.IsBankAccount).ToList();
+
+    /// <summary>Somme des soldes théoriques des comptes bancaires qui ont un solde initial.</summary>
+    public decimal TotalBalance => BankAccounts.Sum(l => l.Balance?.Theoretical ?? 0);
+    /// <summary>Nombre de comptes bancaires sans solde initial (exclus du total).</summary>
+    public int AccountsWithoutBalance => BankAccounts.Count(l => l.Balance is null);
+    /// <summary>Dépenses du mois sur les cartes, pas encore débitées du compte (débit différé).</summary>
+    public decimal CardsPending => Cards.Sum(l => l.MonthOut - l.MonthIn);
+    public decimal TotalAfterCards => TotalBalance - CardsPending;
+    public decimal MonthIn => BankAccounts.Sum(l => l.MonthIn);
+    public decimal MonthOut => BankAccounts.Sum(l => l.MonthOut);
+}
+
 public class AccountService(IDbContextFactory<AppDbContext> dbFactory)
 {
     /// <summary>Comptes et cartes : le compte courant d'abord, puis par libellé.</summary>
@@ -89,6 +113,42 @@ public class AccountService(IDbContextFactory<AppDbContext> dbFactory)
         foreach (var account in (await GetAllAsync()).Where(a => a.IsBankAccount))
             result.Add(new AccountBalanceSummary(account, await GetBalanceAsync(account.Id, at)));
         return result;
+    }
+
+    /// <summary>
+    /// Synthèse des comptes : solde théorique de chaque compte bancaire, entrées et sorties du mois
+    /// pour chaque compte et carte. Les comptes et cartes sans aucune opération ni solde sont omis.
+    /// </summary>
+    public async Task<AccountsOverview> GetOverviewAsync(int year, int month, DateOnly? at = null)
+    {
+        var first = new DateOnly(year, month, 1);
+        var last = first.AddMonths(1).AddDays(-1);
+        List<Account> all;
+        Dictionary<int, (decimal In, decimal Out)> flows;
+        Dictionary<int, DateOnly> lastOps;
+        await using (var db = await dbFactory.CreateDbContextAsync())
+        {
+            all = Order(await db.Accounts.AsNoTracking().ToListAsync());
+            var monthOps = await db.Expenses.Where(e => e.Date >= first && e.Date <= last)
+                .Select(e => new { e.AccountId, e.IsIncome, e.Amount })
+                .ToListAsync();
+            flows = monthOps.GroupBy(e => e.AccountId).ToDictionary(g => g.Key,
+                g => (g.Where(e => e.IsIncome).Sum(e => e.Amount), g.Where(e => !e.IsIncome).Sum(e => e.Amount)));
+            lastOps = await db.Expenses.GroupBy(e => e.AccountId)
+                .Select(g => new { g.Key, Last = g.Max(e => e.Date) })
+                .ToDictionaryAsync(x => x.Key, x => x.Last);
+        }
+
+        var lines = new List<AccountOverviewLine>();
+        foreach (var account in all)
+        {
+            var balance = account.IsBankAccount ? await GetBalanceAsync(account.Id, at) : null;
+            var (inflow, outflow) = flows.GetValueOrDefault(account.Id);
+            DateOnly? lastOp = lastOps.TryGetValue(account.Id, out var d) ? d : null;
+            if (balance is null && lastOp is null && account.Id != Account.MainAccountId) continue;
+            lines.Add(new AccountOverviewLine(account, balance, inflow, outflow, lastOp));
+        }
+        return new AccountsOverview(lines);
     }
 
     public async Task SetInitialBalanceAsync(int accountId, decimal? amount, DateOnly? date)

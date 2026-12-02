@@ -1,0 +1,105 @@
+@* Accueil : synthèse des comptes — solde de chaque compte bancaire, encours des cartes, total et mouvements du mois. *@
+@inject AccountService Accounts
+
+<section class="card accounts-widget">
+    <div class="card-header">
+        <h2>Synthèse des comptes</h2>
+        <a href="comptes">Gérer</a>
+    </div>
+    @if (overview is null)
+    {
+        <p class="muted">Chargement…</p>
+    }
+    else
+    {
+        <div class="accounts-total">
+            <div>
+                <span class="stat-label">Total des comptes</span>
+                <span class="stat-value @(overview.TotalBalance < 0 ? "negative" : "")">@overview.TotalBalance.ToString("C")</span>
+            </div>
+            @if (overview.CardsPending != 0)
+            {
+                <div>
+                    <span class="stat-label">Après débit des cartes</span>
+                    <span class="accounts-after @(overview.TotalAfterCards < 0 ? "negative" : "")">@overview.TotalAfterCards.ToString("C")</span>
+                </div>
+            }
+        </div>
+        @if (overview.AccountsWithoutBalance > 0)
+        {
+            <p class="muted small">
+                @(overview.AccountsWithoutBalance == 1 ? "1 compte n'a pas de solde initial" : $"{overview.AccountsWithoutBalance} comptes n'ont pas de solde initial")
+                et n'est pas compté dans le total. <a href="comptes">Saisir un solde initial</a>
+            </p>
+        }
+
+        <ul class="list accounts-list">
+            @foreach (var line in overview.BankAccounts)
+            {
+                <li @key="line.Account.Id">
+                    <span class="accounts-name">
+                        <span>@line.Account.Label</span>
+                        <span class="small muted">@MonthText(line)</span>
+                    </span>
+                    <span class="accounts-amount">
+                        @if (line.Balance is { } b)
+                        {
+                            <span class="amount @(b.Theoretical < 0 ? "negative" : "")">@b.Theoretical.ToString("C")</span>
+                            @if (b.Difference is { } diff)
+                            {
+                                <span class="small @(diff == 0 ? "positive" : "negative")" title="Solde indiqué par la banque au @b.BankDate?.ToString("dd/MM/yyyy") : @b.BankBalance?.ToString("C")">
+                                    @(diff == 0 ? "✓ banque" : $"écart {diff:+#,##0.00 €;-#,##0.00 €}")
+                                </span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="small muted">solde inconnu</span>
+                        }
+                    </span>
+                </li>
+            }
+            @foreach (var line in overview.Cards)
+            {
+                <li @key="line.Account.Id">
+                    <span class="accounts-name">
+                        <span>@line.Account.Label <span class="badge transfer">@line.Account.Kind.Label()</span></span>
+                        <span class="small muted">@(line.LastOperation is { } d ? $"dernière opération le {d:dd/MM}" : "aucune opération")</span>
+                    </span>
+                    <span class="accounts-amount">
+                        <span class="amount">@((line.MonthOut - line.MonthIn).ToString("C"))</span>
+                        <span class="small muted">encours du mois</span>
+                    </span>
+                </li>
+            }
+        </ul>
+
+        <p class="muted small accounts-month">
+            @MonthName ·
+            <span class="positive">+@overview.MonthIn.ToString("C")</span> entrées ·
+            <span>−@overview.MonthOut.ToString("C")</span> sorties ·
+            variation <span class="@(overview.MonthIn - overview.MonthOut < 0 ? "negative" : "positive")">@Signed(overview.MonthIn - overview.MonthOut)</span>
+        </p>
+    }
+</section>
+
+@code {
+    private AccountsOverview? overview;
+    private static readonly string MonthName = DateTime.Today.ToString("MMMM");
+
+    protected override async Task OnInitializedAsync()
+    {
+        var today = DateTime.Today;
+        overview = await Accounts.GetOverviewAsync(today.Year, today.Month);
+    }
+
+    private static string Signed(decimal value) => (value >= 0 ? "+" : "") + value.ToString("C");
+
+    private static string MonthText(AccountOverviewLine line)
+    {
+        var parts = new List<string>();
+        if (line.MonthIn != 0) parts.Add($"+{line.MonthIn:C}");
+        if (line.MonthOut != 0) parts.Add($"−{line.MonthOut:C}");
+        return parts.Count == 0 ? "aucun mouvement ce mois-ci" : "ce mois : " + string.Join(" / ", parts);
+    }
+}

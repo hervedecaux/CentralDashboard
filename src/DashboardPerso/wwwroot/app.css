@@ -203,6 +203,14 @@ input.search { min-width: 280px; }
 .split-footer { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
 .balance-card { max-width: none; }
 .rule-draft.plain { padding: 0; }
+/* Accueil : synthèse des comptes */
+.accounts-total { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; align-items: flex-end; margin-bottom: 0.6rem; }
+.accounts-total > div { display: flex; flex-direction: column; gap: 0.2rem; }
+.accounts-after { font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.accounts-list li { align-items: center; }
+.accounts-name { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.accounts-amount { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; text-align: right; white-space: nowrap; }
+.accounts-month { margin: 0.6rem 0 0; padding-top: 0.6rem; border-top: 1px solid var(--border); }
 .balance-grid { display: grid; grid-template-columns: max-content max-content; gap: 0.35rem 2rem; }
 .form-card form > .segmented { align-self: flex-start; }
 .form-card .field { display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-start; }
@@ -453,6 +461,8 @@ input.search { min-width: 280px; }
     .rule-draft > * { flex: 1 1 auto; }
     .split-row { grid-template-columns: 1fr 96px auto; }
     .balance-grid { grid-template-columns: 1fr max-content; }
+    .accounts-total .stat-value { font-size: 1.5rem; }
+    .accounts-name .badge { margin-left: 0.2rem; }
     .culture-review-excerpt { max-width: 100%; white-space: normal; }
 
     /* Tableaux : chaque ligne devient une carte (titres de colonnes posés par js/mobile.js).
