@@ -1,0 +1,240 @@
+@page "/courses/articles"
+@using System.Globalization
+@inject ShoppingService Shopping
+
+<PageTitle>Articles · Courses · Carpe Diem</PageTitle>
+
+<header class="page-header">
+    <h1>Courses</h1>
+    <div class="actions">
+        <a class="btn btn-ghost" href="categories-courses">Catégories</a>
+    </div>
+</header>
+
+<ShoppingTabs Current="articles" ListCount="@(listItems?.Count ?? 0)" ArticleCount="@(articles?.Count ?? 0)" />
+
+@if (message is not null) { <p class="positive">@message</p> }
+@if (error is not null) { <p class="negative">@error</p> }
+
+@if (articles is null || categories is null || listItems is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else
+{
+    <div class="card">
+        <form class="rule-draft plain shop-article-form" @onsubmit="Add" @onsubmit:preventDefault>
+            <input @bind="newName" @bind:event="oninput" placeholder="Nouvel article (ex. Lait demi-écrémé)" maxlength="120" aria-label="Nom de l'article" />
+            <select @bind="newCategory" aria-label="Catégorie">
+                <option value="">Sans catégorie</option>
+                @foreach (var c in categories) { <option value="@c.Id">@c.Name</option> }
+            </select>
+            <input class="shop-price-input" type="text" inputmode="decimal" @bind="newPrice" placeholder="Prix (€)" aria-label="Prix indicatif" />
+            <input class="shop-unit-input" @bind="newUnit" placeholder="Unité (facultatif)" maxlength="40" aria-label="Unité" />
+            <button type="submit" class="btn btn-primary" disabled="@string.IsNullOrWhiteSpace(newName)">Ajouter</button>
+        </form>
+    </div>
+
+    <div class="toolbar">
+        <div class="segmented">
+            <button class="@(filterCategory is null ? "active" : "")" @onclick="() => filterCategory = null">Toutes</button>
+            @foreach (var c in categories)
+            {
+                <button class="@(filterCategory == c.Id ? "active" : "")" @onclick="() => filterCategory = c.Id">@c.Name</button>
+            }
+            @if (articles.Any(a => a.CategoryId is null))
+            {
+                <button class="@(filterCategory == 0 ? "active" : "")" @onclick="() => filterCategory = 0">Sans catégorie</button>
+            }
+        </div>
+        <input class="search" type="search" placeholder="Rechercher un article" @bind="search" @bind:event="oninput" aria-label="Rechercher" />
+    </div>
+
+    <div class="card table-card">
+        <table class="table shop-articles">
+            <thead>
+                <tr>
+                    <th>Article</th>
+                    <th>Catégorie</th>
+                    <th class="col-justify-end">Prix indicatif</th>
+                    <th class="col-justify-end">Dans la liste</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Filtered)
+                {
+                    var inList = listItems.FirstOrDefault(i => i.ArticleId == a.Id);
+                    @if (edit is not null && edit.Id == a.Id)
+                    {
+                        <tr @key="a.Id">
+                            <td colspan="5">
+                                <form class="inline-edit shop-article-form" @onsubmit="SaveEdit" @onsubmit:preventDefault>
+                                    <input @bind="edit.Name" @bind:event="oninput" maxlength="120" aria-label="Nom" autofocus />
+                                    <select @bind="editCategory" aria-label="Catégorie">
+                                        <option value="">Sans catégorie</option>
+                                        @foreach (var c in categories) { <option value="@c.Id">@c.Name</option> }
+                                    </select>
+                                    <input class="shop-price-input" type="text" inputmode="decimal" @bind="editPrice" placeholder="Prix (€)" aria-label="Prix indicatif" />
+                                    <input class="shop-unit-input" @bind="edit.Unit" placeholder="Unité" maxlength="40" aria-label="Unité" />
+                                    <button type="submit" class="btn btn-primary small" disabled="@string.IsNullOrWhiteSpace(edit.Name)">OK</button>
+                                    <button type="button" class="btn btn-ghost small" @onclick="() => edit = null">Annuler</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr @key="a.Id">
+                            <td>
+                                <span><strong>@a.Name</strong>@if (a.Unit is not null) { <span class="muted small"> · @a.Unit</span> }</span>
+                            </td>
+                            <td>
+                                @if (a.Category is { } cat) { <span><span class="dot" style="background:@cat.Color"></span>@cat.Name</span> }
+                                else { <span class="muted">—</span> }
+                            </td>
+                            <td class="col-justify-end amount">@(a.Price?.ToString("C") ?? "—")</td>
+                            <td class="col-justify-end">
+                                @if (inList is not null) { <span class="badge income">× @Qty(inList.Quantity)</span> }
+                                else { <span class="muted">—</span> }
+                            </td>
+                            <td class="col-justify-end nowrap shop-article-actions">
+                                <button type="button" class="btn btn-ghost small" @onclick="() => AddToList(a)">+ Liste</button>
+                                <button class="link small" @onclick="() => StartEdit(a)">Modifier</button>
+                                @if (deleting == a.Id)
+                                {
+                                    <span class="confirm small">
+                                        Supprimer ?
+                                        <button type="button" class="btn btn-danger small" @onclick="() => Delete(a)">Oui</button>
+                                        <button type="button" class="btn btn-ghost small" @onclick="() => deleting = null">Non</button>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <button class="link small danger" @onclick="() => { deleting = a.Id; edit = null; }">Supprimer</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+        @if (!Filtered.Any())
+        {
+            <p class="muted empty">@(articles.Count == 0 ? "Le catalogue est vide : ajoutez vos articles habituels ci-dessus." : "Aucun article ne correspond.")</p>
+        }
+    </div>
+}
+
+@code {
+    private List<ShoppingArticle>? articles;
+    private List<ShoppingCategory>? categories;
+    private List<ShoppingListItem>? listItems;
+
+    private string newName = "", newCategory = "";
+    private string? newPrice, newUnit;
+
+    private ShoppingArticle? edit;
+    private string editCategory = "";
+    private string? editPrice;
+    private int? deleting;
+
+    /// <summary>null : toutes ; 0 : sans catégorie ; sinon l'id de la catégorie.</summary>
+    private int? filterCategory;
+    private string search = "";
+    private string? message, error;
+
+    private IEnumerable<ShoppingArticle> Filtered
+    {
+        get
+        {
+            var q = TextNormalizer.Normalize(search);
+            return articles!
+                .Where(a => filterCategory is null || (a.CategoryId ?? 0) == filterCategory)
+                .Where(a => q.Length == 0 || TextNormalizer.Normalize(a.Name).Contains(q));
+        }
+    }
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        articles = await Shopping.GetArticlesAsync();
+        categories = await Shopping.GetCategoriesAsync();
+        listItems = await Shopping.GetListAsync();
+    }
+
+    private async Task Add()
+    {
+        if (!TryParsePrice(newPrice, out var price)) return;
+        await Run(async () =>
+        {
+            var a = new ShoppingArticle { Name = newName, CategoryId = ParseId(newCategory), Price = price, Unit = newUnit };
+            await Shopping.SaveArticleAsync(a);
+            message = $"« {a.Name} » ajouté au catalogue.";
+            newName = "";
+            newPrice = newUnit = null;
+        });
+    }
+
+    private void StartEdit(ShoppingArticle a)
+    {
+        edit = new ShoppingArticle { Id = a.Id, Name = a.Name, CategoryId = a.CategoryId, Price = a.Price, Unit = a.Unit, CreatedAt = a.CreatedAt };
+        editCategory = a.CategoryId?.ToString() ?? "";
+        editPrice = a.Price?.ToString("0.00", CultureInfo.CurrentCulture);
+        deleting = null;
+        message = error = null;
+    }
+
+    private async Task SaveEdit()
+    {
+        if (!TryParsePrice(editPrice, out var price)) return;
+        await Run(async () =>
+        {
+            edit!.CategoryId = ParseId(editCategory);
+            edit.Price = price;
+            await Shopping.SaveArticleAsync(edit);
+            message = $"« {edit.Name} » enregistré.";
+            edit = null;
+        });
+    }
+
+    private Task AddToList(ShoppingArticle a) => Run(async () =>
+    {
+        await Shopping.AddToListAsync(a.Id);
+        message = $"« {a.Name} » ajouté à la liste.";
+    });
+
+    private Task Delete(ShoppingArticle a) => Run(async () =>
+    {
+        await Shopping.DeleteArticleAsync(a.Id);
+        message = $"« {a.Name} » supprimé du catalogue.";
+        deleting = null;
+    });
+
+    private async Task Run(Func<Task> action)
+    {
+        error = message = null;
+        try { await action(); }
+        catch (Exception ex) { error = ex.InnerException?.Message ?? ex.Message; }
+        await Load();
+    }
+
+    private bool TryParsePrice(string? text, out decimal? price)
+    {
+        price = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (decimal.TryParse(text.Replace('.', ',').Replace("€", "").Trim(), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var p) && p >= 0)
+        {
+            price = p;
+            return true;
+        }
+        error = "Prix invalide : saisissez par exemple 2,49.";
+        message = null;
+        return false;
+    }
+
+    private static int? ParseId(string value) => int.TryParse(value, out var id) ? id : null;
+
+    private static string Qty(decimal q) => q.ToString("0.##", CultureInfo.CurrentCulture);
+}

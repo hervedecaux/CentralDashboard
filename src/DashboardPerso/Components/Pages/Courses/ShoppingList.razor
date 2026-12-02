@@ -1,0 +1,269 @@
+@page "/courses"
+@using System.Globalization
+@inject ShoppingService Shopping
+
+<PageTitle>Courses · Carpe Diem</PageTitle>
+
+<header class="page-header">
+    <h1>Courses</h1>
+    <div class="actions">
+        <a class="btn btn-ghost" href="categories-courses">Catégories</a>
+    </div>
+</header>
+
+<ShoppingTabs Current="liste" ListCount="@(items?.Count ?? 0)" ArticleCount="@(articles?.Count ?? 0)" />
+
+@if (error is not null) { <p class="negative">@error</p> }
+
+@if (items is null || articles is null || categories is null)
+{
+    <p class="muted">Chargement…</p>
+}
+else
+{
+    var totals = ShoppingService.Totals(items);
+
+    <div class="card shop-summary">
+        <div class="stat">
+            <span class="stat-label">Total estimé</span>
+            <span class="stat-value amount">@totals.Estimated.ToString("C")</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Reste à acheter</span>
+            <span class="stat-value amount">@totals.Remaining.ToString("C")</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">Articles</span>
+            <span class="stat-value">@totals.CheckedLines<span class="muted shop-of"> / @totals.Lines</span></span>
+        </div>
+        @if (totals.WithoutPrice > 0)
+        {
+            <p class="muted small shop-note">@totals.WithoutPrice article@(totals.WithoutPrice > 1 ? "s" : "") sans prix indicatif, non compté@(totals.WithoutPrice > 1 ? "s" : "") dans le total.</p>
+        }
+    </div>
+
+    <div class="card shop-add">
+        <form class="shop-search" @onsubmit="AddFromSearch" @onsubmit:preventDefault>
+            <input class="search" type="search" placeholder="Ajouter un article…" @bind="search" @bind:event="oninput"
+                   aria-label="Rechercher un article" autocomplete="off" enterkeyhint="done" />
+            <button type="button" class="btn btn-ghost @(browse ? "active" : "")" @onclick="() => browse = !browse" aria-expanded="@(browse ? "true" : "false")">
+                Catalogue @(browse ? "▴" : "▾")
+            </button>
+        </form>
+
+        @if (ShowChips)
+        {
+            var matches = Matches.ToList();
+            @foreach (var group in matches.GroupBy(a => a.CategoryId))
+            {
+                var cat = group.First().Category;
+                <div class="shop-chip-group">
+                    <div class="shop-chip-title"><span class="dot" style="background:@(cat?.Color ?? "var(--muted)")"></span>@(cat?.Name ?? "Sans catégorie")</div>
+                    <div class="shop-chips">
+                        @foreach (var a in group)
+                        {
+                            var inList = items.FirstOrDefault(i => i.ArticleId == a.Id);
+                            <button type="button" class="shop-chip @(inList is not null ? "in-list" : "")" @onclick="() => Add(a.Id)"
+                                    title="@(inList is not null ? "Déjà dans la liste : ajouter une unité" : "Ajouter à la liste")">
+                                <span>@a.Name</span>
+                                @if (a.Price is { } p) { <span class="muted">@p.ToString("C")</span> }
+                                @if (inList is not null) { <span class="shop-chip-qty">× @Qty(inList.Quantity)</span> }
+                                else { <span class="shop-chip-plus" aria-hidden="true">+</span> }
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+            @if (matches.Count == 0 && string.IsNullOrWhiteSpace(search))
+            {
+                <p class="muted small">Le catalogue est vide : tapez le nom d'un article pour le créer, ou remplissez-le dans <a href="courses/articles">Articles</a>.</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(search) && !ExactMatch && matches.Count > 0 && !creatingNew)
+            {
+                <div class="shop-chips">
+                    <button type="button" class="shop-chip shop-chip-new" @onclick="() => creatingNew = true">+ Nouvel article « @search.Trim() »</button>
+                </div>
+            }
+            else if (!string.IsNullOrWhiteSpace(search) && !ExactMatch)
+            {
+                <form class="shop-new" @onsubmit="CreateAndAdd" @onsubmit:preventDefault>
+                    <span class="shop-new-title">Nouvel article « <strong>@search.Trim()</strong> »</span>
+                    <select @bind="newCategory" aria-label="Catégorie">
+                        <option value="">Sans catégorie</option>
+                        @foreach (var c in categories) { <option value="@c.Id">@c.Name</option> }
+                    </select>
+                    <input class="shop-price-input" type="text" inputmode="decimal" placeholder="Prix (€)" @bind="newPrice" aria-label="Prix indicatif" />
+                    <button type="submit" class="btn btn-primary">Créer et ajouter</button>
+                </form>
+            }
+        }
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <div class="card">
+            <p class="muted empty">La liste est vide. Cherchez un article ci-dessus ou parcourez le catalogue pour l'ajouter.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var group in items.GroupBy(i => i.Article.CategoryId))
+        {
+            var cat = group.First().Article.Category;
+            var subtotal = group.Sum(i => i.EstimatedTotal ?? 0);
+            <section class="card shop-group" @key="group.Key">
+                <div class="shop-group-head">
+                    <h2><span class="dot" style="background:@(cat?.Color ?? "var(--muted)")"></span>@(cat?.Name ?? "Sans catégorie")</h2>
+                    <span class="amount muted">@subtotal.ToString("C")</span>
+                </div>
+                <ul class="shop-lines">
+                    @foreach (var line in group)
+                    {
+                        <li class="shop-line @(line.IsChecked ? "checked" : "")" @key="line.Id">
+                            <input type="checkbox" checked="@line.IsChecked" @onchange="e => Check(line, (bool)e.Value!)"
+                                   aria-label="@(line.IsChecked ? "Décocher" : "Cocher") @line.Article.Name" />
+                            <div class="shop-line-name">
+                                <span class="shop-line-title">@line.Article.Name</span>
+                                <span class="muted small">
+                                    @if (line.Article.Price is { } p) { @($"{p:C}{(line.Article.Unit is { } u ? " / " + u : "")}") }
+                                    else { <span>prix inconnu@(line.Article.Unit is { } u ? " · " + u : "")</span> }
+                                </span>
+                            </div>
+                            <div class="stepper" role="group" aria-label="Quantité">
+                                <button type="button" @onclick="() => Step(line, -1)" disabled="@(line.Quantity <= 1)" aria-label="Moins">−</button>
+                                <input type="text" inputmode="decimal" value="@Qty(line.Quantity)" @onchange="e => SetQty(line, e.Value as string)" aria-label="Quantité de @line.Article.Name" />
+                                <button type="button" @onclick="() => Step(line, 1)" aria-label="Plus">+</button>
+                            </div>
+                            <span class="amount shop-line-total">@(line.EstimatedTotal?.ToString("C") ?? "—")</span>
+                            <button type="button" class="shop-remove" @onclick="() => Remove(line)" aria-label="Retirer @line.Article.Name de la liste" title="Retirer de la liste">✕</button>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <div class="shop-footer">
+            @if (totals.CheckedLines > 0)
+            {
+                <button type="button" class="btn btn-primary" @onclick="ClearChecked">Retirer les articles cochés (@totals.CheckedLines)</button>
+            }
+            @if (confirmClear)
+            {
+                <span class="confirm">
+                    Vider toute la liste ?
+                    <button type="button" class="btn btn-danger" @onclick="ClearAll">Oui</button>
+                    <button type="button" class="btn btn-ghost" @onclick="() => confirmClear = false">Non</button>
+                </span>
+            }
+            else
+            {
+                <button type="button" class="btn btn-ghost danger" @onclick="() => confirmClear = true">Vider la liste</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<ShoppingListItem>? items;
+    private List<ShoppingArticle>? articles;
+    private List<ShoppingCategory>? categories;
+    private string search = "";
+    private bool browse;
+    private bool creatingNew;
+    private string newCategory = "";
+    private string? newPrice;
+    private bool confirmClear;
+    private string? error;
+
+    private bool ShowChips => browse || !string.IsNullOrWhiteSpace(search);
+
+    private IEnumerable<ShoppingArticle> Matches
+    {
+        get
+        {
+            var q = Normalize(search);
+            return q.Length == 0 ? articles! : articles!.Where(a => Normalize(a.Name).Contains(q));
+        }
+    }
+
+    private bool ExactMatch => articles!.Any(a => Normalize(a.Name) == Normalize(search));
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        items = await Shopping.GetListAsync();
+        articles = await Shopping.GetArticlesAsync();
+        categories = await Shopping.GetCategoriesAsync();
+    }
+
+    private Task Add(int articleId) => Run(() => Shopping.AddToListAsync(articleId));
+
+    /// <summary>Entrée dans la recherche : ajoute l'article s'il n'y a qu'une correspondance (ou une correspondance exacte).</summary>
+    private async Task AddFromSearch()
+    {
+        if (string.IsNullOrWhiteSpace(search)) return;
+        var matches = Matches.ToList();
+        var exact = matches.FirstOrDefault(a => Normalize(a.Name) == Normalize(search));
+        var target = exact ?? (matches.Count == 1 ? matches[0] : null);
+        if (target is null) return;
+        await Run(() => Shopping.AddToListAsync(target.Id));
+        search = "";
+        creatingNew = false;
+    }
+
+    private async Task CreateAndAdd()
+    {
+        decimal? price = null;
+        if (!string.IsNullOrWhiteSpace(newPrice))
+        {
+            if (!TryParseDecimal(newPrice, out var p) || p < 0) { error = "Prix invalide."; return; }
+            price = p;
+        }
+        await Run(async () =>
+        {
+            var article = new ShoppingArticle { Name = search, CategoryId = int.TryParse(newCategory, out var c) ? c : null, Price = price };
+            await Shopping.SaveArticleAsync(article);
+            await Shopping.AddToListAsync(article.Id);
+            search = "";
+            newPrice = null;
+            creatingNew = false;
+        });
+    }
+
+    private Task Check(ShoppingListItem line, bool value) => Run(() => Shopping.SetCheckedAsync(line.Id, value));
+
+    private Task Step(ShoppingListItem line, int delta) => Run(() => Shopping.SetQuantityAsync(line.Id, Math.Max(1, line.Quantity + delta)));
+
+    private async Task SetQty(ShoppingListItem line, string? text)
+    {
+        if (!TryParseDecimal(text, out var q) || q <= 0) { error = "Quantité invalide."; StateHasChanged(); await Load(); return; }
+        await Run(() => Shopping.SetQuantityAsync(line.Id, Math.Round(q, 2)));
+    }
+
+    private Task Remove(ShoppingListItem line) => Run(() => Shopping.RemoveFromListAsync(line.Id));
+
+    private Task ClearChecked() => Run(() => Shopping.ClearCheckedAsync());
+
+    private async Task ClearAll()
+    {
+        confirmClear = false;
+        await Run(Shopping.ClearListAsync);
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        error = null;
+        try { await action(); }
+        catch (Exception ex) { error = ex.InnerException?.Message ?? ex.Message; }
+        await Load();
+    }
+
+    private static string Qty(decimal q) => q.ToString("0.##", CultureInfo.CurrentCulture);
+
+    private static bool TryParseDecimal(string? text, out decimal value) =>
+        decimal.TryParse(text?.Replace('.', ',').Replace("€", "").Trim(), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out value);
+
+    /// <summary>Comparaison sans casse ni accents (« cafe » trouve « Café »).</summary>
+    private static string Normalize(string? text) => TextNormalizer.Normalize(text ?? "");
+}
