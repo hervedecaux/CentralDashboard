@@ -41,11 +41,11 @@ else
                     <InputText @bind-Value="model.Creator" />
                 </label>
 
-                @if (model.Kind == CultureKind.Concert)
+                @if (CultureItem.IsEvent(model.Kind))
                 {
                     <div class="form-row">
                         <label>
-                            Date du concert
+                            Date du @CultureItem.EventLabel(model.Kind).ToLowerInvariant()
                             <InputDate @bind-Value="model.EventDate" />
                         </label>
                         <label>

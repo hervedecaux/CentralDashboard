@@ -194,7 +194,7 @@ Menu **Courses** (aussi dans la barre d'onglets de l'iPhone) :
 
 ## Planning d'activités
 
-- **Réglages › Activités** : catégories d'activités modifiables (nom, couleur, sous-catégories). Au départ : Travail, Travaux, Tâches ménagères, Loisirs › Sport, Musique, Lecture, Photo, Spectacles.
+- **Réglages › Activités** : catégories d'activités modifiables (nom, couleur, sous-catégories). Au départ : Travail, Travaux, Tâches ménagères, Loisirs › Sport, Musique, Lecture, Photo.
 - **Semaine type** : vos créneaux habituels (jour, heure de début et de fin, catégorie, précision facultative comme « Piano »). Un créneau peut être créé d'un coup pour plusieurs jours (lundi → vendredi, week-end…). Le temps prévu par catégorie s'affiche sous la grille.
 - **Planning** : la semaine réelle. « Appliquer la semaine type » y copie les créneaux habituels (sans doublon si on recommence), qu'on ajuste ensuite : déplacer, supprimer, ajouter une activité ponctuelle, cocher ce qui est fait. Modifier la semaine type ne change pas les semaines déjà planifiées. En bas : temps fait / prévu par catégorie, comparé à la semaine type.
 - **Lien avec les tâches** : une tâche peut avoir un type d'activité (ex. « Repeindre le portail » → Travaux). En ouvrant un créneau Travaux du planning, les tâches Travaux à faire sont proposées, avec un bouton pour les prévoir ce jour-là.

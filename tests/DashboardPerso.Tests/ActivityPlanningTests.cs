@@ -3,6 +3,7 @@ using DashboardPerso.Models;
 using DashboardPerso.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace DashboardPerso.Tests;
 
@@ -30,10 +31,24 @@ public sealed class ActivityPlanningTests : IDisposable
     public async Task Les_categories_de_depart_sont_creees_avec_les_loisirs_en_sous_categories()
     {
         var cats = await activities.GetCategoriesAsync();
-        Assert.Equal(["Travail", "Travaux", "Tâches ménagères", "Loisirs", "Sport", "Musique", "Lecture", "Photo", "Spectacles"],
+        Assert.Equal(["Travail", "Travaux", "Tâches ménagères", "Loisirs", "Sport", "Musique", "Lecture", "Photo"],
             cats.Select(c => c.Name));
-        Assert.All(cats.Where(c => c.Name is "Sport" or "Photo" or "Spectacles"), c => Assert.Equal(4, c.ParentId));
-        Assert.Equal(5, cats.Single(c => c.Name == "Spectacles").SortOrder);
+        Assert.All(cats.Where(c => c.Name is "Sport" or "Photo"), c => Assert.Equal(4, c.ParentId));
+    }
+
+    [Fact]
+    public async Task Spectacles_n_est_pas_retiree_des_loisirs_si_elle_est_utilisee()
+    {
+        // Réapplique les deux migrations Spectacles avec un créneau qui utilise la catégorie.
+        using var db = factory.CreateDbContext();
+        var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
+        await migrator.MigrateAsync("Shopping");
+        await migrator.MigrateAsync("SpectaclesActivity");
+        var id = (await activities.GetCategoriesAsync()).Single(c => c.Name == "Spectacles").Id;
+        await activities.SaveSlotAsync(new WeeklySlot { Day = DayOfWeek.Saturday, Start = new(20, 0), End = new(22, 0), CategoryId = id });
+        await migrator.MigrateAsync();
+
+        Assert.Contains(await activities.GetCategoriesAsync(), c => c.Name == "Spectacles");
     }
 
     [Fact]
