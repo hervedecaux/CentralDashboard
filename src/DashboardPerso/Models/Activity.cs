@@ -5,7 +5,7 @@ namespace DashboardPerso.Models;
 
 /// <summary>
 /// Catégorie d'activité (Travail, Travaux, Tâches ménagères, Loisirs…), avec des sous-catégories
-/// sur un seul niveau : Loisirs › Sport, Musique, Lecture, Photo.
+/// sur un seul niveau : Loisirs › Sport, Musique, Lecture, Photo, Spectacles.
 /// </summary>
 public class ActivityCategory
 {
