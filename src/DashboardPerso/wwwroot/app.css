@@ -306,6 +306,15 @@ input.search { min-width: 280px; }
 /* Données : sauvegarde et effacement côte à côte sur grand écran */
 .data-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 640px)); gap: 1.25rem; align-items: start; }
 .data-layout .form-card { max-width: none; }
+
+/* Réglages › Page d'accueil : choix des widgets affichés */
+.widget-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 1.25rem; align-items: start; margin-bottom: 1rem; }
+.widget-settings .form-card { max-width: none; }
+.widget-list li { padding: 0; }
+.widget-option { display: flex; flex-direction: row; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0; cursor: pointer; width: 100%; }
+.widget-option > input[type=checkbox] { margin-top: 0.15rem; flex-shrink: 0; }
+.widget-option > span { display: flex; flex-direction: column; gap: 0.1rem; }
+.widget-name { font-weight: 500; }
 .backup-card { display: flex; flex-direction: column; gap: 0.8rem; }
 .backup-card p { margin: 0; }
 .backup-card code { word-break: break-all; }

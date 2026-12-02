@@ -47,6 +47,7 @@ builder.Services.AddScoped<CategoryRuleService>();
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<PayeeService>();
+builder.Services.AddScoped<HomeWidgetService>();
 builder.Services.AddScoped<OperationListState>();
 builder.Services.AddSingleton(new DatabaseFile(dbPath));
 builder.Services.AddScoped<BackupService>();

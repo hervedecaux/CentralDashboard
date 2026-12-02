@@ -20,6 +20,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ShoppingCategory> ShoppingCategories => Set<ShoppingCategory>();
     public DbSet<ShoppingArticle> ShoppingArticles => Set<ShoppingArticle>();
     public DbSet<ShoppingListItem> ShoppingListItems => Set<ShoppingListItem>();
+    public DbSet<HomeWidgetSetting> HomeWidgetSettings => Set<HomeWidgetSetting>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {

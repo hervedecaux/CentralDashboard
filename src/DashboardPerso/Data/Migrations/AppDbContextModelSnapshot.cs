@@ -390,6 +390,20 @@ namespace DashboardPerso.Data.Migrations
                     b.ToTable("ExpenseSplits");
                 });
 
+            modelBuilder.Entity("DashboardPerso.Models.HomeWidgetSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Visible")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("HomeWidgetSettings");
+                });
+
             modelBuilder.Entity("DashboardPerso.Models.Payee", b =>
                 {
                     b.Property<int>("Id")
