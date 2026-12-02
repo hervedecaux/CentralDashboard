@@ -42,7 +42,17 @@ public class HomeWidgetService(IDbContextFactory<AppDbContext> dbFactory)
         new(LatestExpenses, "Dernières dépenses", "Les 8 dernières opérations saisies ou importées", PanelsGroup),
     ];
 
-    /// <summary>Clés des widgets masqués.</summary>
+    /// <summary>
+    /// Clé du solde d'un compte bancaire dans le widget « Solde théorique » (une carte par compte) :
+    /// permet par exemple de n'afficher que le compte principal.
+    /// </summary>
+    public static string BalanceAccountKey(int accountId) => $"{Balance}:{accountId}";
+
+    private static bool IsKnown(string key) =>
+        All.Any(w => w.Key == key)
+        || (key.StartsWith(Balance + ":") && int.TryParse(key[(Balance.Length + 1)..], out var id) && id > 0);
+
+    /// <summary>Clés des widgets (et des soldes de comptes) masqués.</summary>
     public async Task<HashSet<string>> GetHiddenAsync()
     {
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -52,7 +62,7 @@ public class HomeWidgetService(IDbContextFactory<AppDbContext> dbFactory)
 
     public async Task SetVisibleAsync(string key, bool visible)
     {
-        if (All.All(w => w.Key != key)) throw new ArgumentException($"Widget inconnu : {key}", nameof(key));
+        if (!IsKnown(key)) throw new ArgumentException($"Widget inconnu : {key}", nameof(key));
         await using var db = await dbFactory.CreateDbContextAsync();
         var setting = await db.HomeWidgetSettings.FindAsync(key);
         if (setting is null) db.HomeWidgetSettings.Add(new HomeWidgetSetting { Key = key, Visible = visible });

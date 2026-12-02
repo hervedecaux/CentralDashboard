@@ -315,6 +315,11 @@ input.search { min-width: 280px; }
 .widget-option > input[type=checkbox] { margin-top: 0.15rem; flex-shrink: 0; }
 .widget-option > span { display: flex; flex-direction: column; gap: 0.1rem; }
 .widget-name { font-weight: 500; }
+.widget-list > li { flex-direction: column; gap: 0; }
+.widget-sublist { list-style: none; margin: 0 0 0.5rem 1.85rem; padding: 0; border-left: 2px solid var(--border); }
+.widget-sublist li { padding: 0 0 0 0.75rem; border-top: none; }
+.widget-sublist .widget-option { padding: 0.35rem 0; }
+.widget-sublist.disabled { opacity: 0.5; }
 .backup-card { display: flex; flex-direction: column; gap: 0.8rem; }
 .backup-card p { margin: 0; }
 .backup-card code { word-break: break-all; }

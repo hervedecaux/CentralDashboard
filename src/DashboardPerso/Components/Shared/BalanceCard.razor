@@ -1,7 +1,8 @@
 @* Solde théorique de chaque compte bancaire comparé au solde indiqué par la banque. *@
 @inject AccountService Accounts
+@inject HomeWidgetService Widgets
 
-@if (shown.Count == 0)
+@if (withBalance == 0)
 {
     <div class="card stat">
         <span class="stat-label">Solde théorique</span>
@@ -11,7 +12,7 @@
 @foreach (var (account, balance) in shown)
 {
     <div class="card stat" @key="account.Id">
-        <span class="stat-label">@(shown.Count == 1 ? "Solde théorique" : $"Solde · {account.Label}")</span>
+        <span class="stat-label">@(withBalance == 1 ? "Solde théorique" : $"Solde · {account.Label}")</span>
         <span class="stat-value @(balance!.Theoretical < 0 ? "negative" : "")">@balance.Theoretical.ToString("C")</span>
         @if (balance.Difference is { } diff)
         {
@@ -29,7 +30,15 @@
 
 @code {
     private List<AccountBalanceSummary> shown = [];
+    /// <summary>Comptes ayant un solde initial, affichés ou non (le nom du compte n'apparaît que s'il y en a plusieurs).</summary>
+    private int withBalance;
 
-    protected override async Task OnInitializedAsync() =>
-        shown = (await Accounts.GetBankBalancesAsync()).Where(b => b.Balance is not null).ToList();
+    protected override async Task OnInitializedAsync()
+    {
+        var all = (await Accounts.GetBankBalancesAsync()).Where(b => b.Balance is not null).ToList();
+        withBalance = all.Count;
+        // Comptes décochés dans Réglages › Page d'accueil.
+        var hidden = await Widgets.GetHiddenAsync();
+        shown = all.Where(b => !hidden.Contains(HomeWidgetService.BalanceAccountKey(b.Account.Id))).ToList();
+    }
 }
